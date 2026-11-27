@@ -16,12 +16,21 @@ under `docs/reviews/` and `integration/` as evidence.
 | Deployment kit | `deploy/bridge/` |
 | Upstream drafts (unpublished) | `docs/upstream-drafts/` |
 
-## Active status — owner override, updated 2026-11-15
+## Active status — CE12 fidelity checkpoint, updated 2026-11-27
 
 Compact validation/continuation entry point: `docs/VALIDATION-STATE.md`.
 
 ONLYOFFICE is retired by owner instruction (`docs/ONLYOFFICE-RETIREMENT-20261108.md`).
 Do not run the historical ONLYOFFICE campaigns below.
+
+The latest isolated rootless Seafile CE 12.0.14 replay passes the standard
+browser workflow **66/66** and the OCR-gated edit/save/new-version/fresh-reopen
+chain for DOCX, XLSX and PPTX. Its semantic feature probe reports **67/83**:
+12 DOCX and 4 XLSX feature checks are `ALTERED`, PPTX is 10/10 preserved, and
+XLSX charts are `NOT_SUPPORTED`. The strict fidelity command exits nonzero to
+retain those differences. This proves the bounded synthetic save/reopen path;
+it does not establish broad document fidelity. Reproducible code and evidence:
+`lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/`.
 
 1. Automated isolated candidate: 22/22 offline command groups PASS at
    `0d9ca0cbc0ae70640056c61a8347a30d0f7e82e7` (includes the five evidence
@@ -55,11 +64,12 @@ Do not run the historical ONLYOFFICE campaigns below.
    corrected and reviewed at `230a47c`; live WOPI behavior remains NOT VERIFIED.
    See
    `docs/reviews/PROJECT-CLOSURE-20261115/OWNER-SERVER-ACCESS-20261115.md`.
-4. Remaining: hardware WebGPU/clipboard/fonts/unload acceptance and authenticated
-   owner-server validation. GPT-6 Sol reviewed the evidence/log repair at
-   `98c6bba` and returned PROVISIONAL PASS; this was not owner-server WOPI
-   validation or the project-wide gate. No converter or LibreOffice product
-   path is planned.
+4. Remaining: broad document-feature fidelity, human HTTPS/WebGPU/clipboard/
+   fonts/unload acceptance, and authenticated owner-server validation. GPT-6
+   Sol reviewed the evidence/log repair at `98c6bba` and returned PROVISIONAL
+   PASS; this was not owner-server WOPI validation or the project-wide gate.
+   The new fidelity replay has not received independent GPT review. No
+   converter or LibreOffice product path is planned.
 
 ## Historical next steps (superseded where they require ONLYOFFICE)
 
