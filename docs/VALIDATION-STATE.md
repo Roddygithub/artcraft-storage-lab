@@ -1,5 +1,30 @@
 # Validation checkpoint — candidate `123d2a0` (2026-11-17 remediated)
 
+## Fresh CE12 runtime checkpoint — 2026-11-27
+
+The corrected replay ran on isolated, rootless Podman against the pinned
+Seafile CE 12.0.14 image, with synthetic documents and exact upstream assets
+(WordCraft v0.13.2, GridCraft v0.14.2, DeckCraft v0.16.0). The standard
+workflow passed **66/66** assertions. The OCR-gated fidelity probe passed the
+end-to-end save/reopen requirements for all three formats: each typed marker
+is present in saved package XML, a new Seafile version was created, a fresh
+authenticated editor received byte-identical saved bytes through `/relay/file`,
+OCR saw the marker after reopen, and post-reopen API bytes were unchanged.
+
+Semantic fidelity reported **67/83 checks passed; 16 feature checks were
+ALTERED** (12 DOCX, 4 XLSX; PPTX 10/10 PRESERVED). XLSX charts were
+`NOT_SUPPORTED`. These are recorded feature losses, so the strict fidelity
+command exits nonzero even though the open/edit/save/version/reopen gates
+passed. This is bounded synthetic-fixture coverage, not broad arbitrary-file
+fidelity. Evidence and reproduction instructions:
+[`2026-11-27-ce12-fidelity-probe`](../lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/).
+
+The stack used synthetic data only and was removed by its project-scoped
+launcher. No owner server or production LXC was accessed. HTTPS, human browser/
+GPU acceptance, production cutover and the project GPT review remain open. The
+code adds a reproducible `--fidelity-probe` path and retains the existing
+headed-Wayland mode as the default.
+
 ## Evidence correction — 2026-11-20
 
 The 2026-11-18 `37/37` fidelity row below is retained as a historical report,

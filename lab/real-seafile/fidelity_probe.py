@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from io import BytesIO
 import json
 import os
 import re
@@ -34,6 +35,7 @@ import sys
 import time
 from difflib import SequenceMatcher
 from pathlib import Path
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_slice as rs  # noqa: E402
@@ -55,6 +57,7 @@ CASES = [
     ("xlsx", "fidelity-workbook.xlsx", "GridCraft"),
     ("pptx", "fidelity-deck.pptx", "DeckCraft"),
 ]
+HEADLESS = False
 
 
 def compare_saved_file(save_confirmed, kind, fixture, body, marker, mark):
@@ -75,17 +78,36 @@ def visible_marker(image: bytes, marker: str) -> bool | None:
     """OCR the fresh editor screenshot; None means the check could not run."""
     if not shutil.which("tesseract"):
         return None
+    from PIL import Image
+
     try:
-        result = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "11"],
-                                input=image, capture_output=True, timeout=20, check=True)
-    except (OSError, subprocess.SubprocessError):
+        with Image.open(BytesIO(image)) as source:
+            source = source.convert("RGB")
+            width, height = source.size
+            # Crop to the document viewport, excluding Seafile and editor chrome;
+            # enlarge small spreadsheet/slide text before OCR.
+            crop = source.crop((int(width * .12), int(height * .22),
+                                int(width * .96), int(height * .90)))
+            crop = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
+            prepared = BytesIO()
+            crop.save(prepared, format="PNG")
+        texts = []
+        for psm in ("6", "11"):
+            result = subprocess.run(["tesseract", "stdin", "stdout", "--psm", psm],
+                                    input=prepared.getvalue(), capture_output=True,
+                                    timeout=45, check=True)
+            texts.append(result.stdout.decode("utf-8", "replace"))
+    except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    text = re.sub(r"[^a-z0-9]", "", result.stdout.decode("utf-8", "replace").lower())
     needle = re.sub(r"[^a-z0-9]", "", marker.lower())
     if not needle:
         return False
-    return any(SequenceMatcher(None, needle, text[i:i + len(needle)]).ratio() >= .86
-               for i in range(max(1, len(text) - len(needle) + 1)))
+    for raw in texts:
+        text = re.sub(r"[^a-z0-9]", "", raw.lower())
+        if any(SequenceMatcher(None, needle, text[i:i + len(needle)]).ratio() >= .86
+               for i in range(max(1, len(text) - len(needle) + 1))):
+            return True
+    return False
 
 
 def reopen_verified(*, login_ok: bool, ready: bool, relay_body: bytes | None,
@@ -94,8 +116,29 @@ def reopen_verified(*, login_ok: bool, ready: bool, relay_body: bytes | None,
     return bool(login_ok and ready and relay_body == saved_body and marker_visible is True)
 
 
+def browser_launch_options(headless: bool) -> dict:
+    """Keep the desktop default while allowing the isolated browser container to run headless."""
+    if headless:
+        return {"headless": True, "args": ["--disable-dev-shm-usage"]}
+    return {"headless": False, "args": [
+        "--ozone-platform=wayland", "--enable-unsafe-webgpu",
+        "--enable-features=Vulkan", "--ignore-gpu-blocklist",
+        "--disable-dev-shm-usage", "--window-position=100,100",
+        "--window-size=1400,900"]}
+
+
 def _sha(body: bytes) -> str:
     return hashlib.sha256(body).hexdigest()
+
+
+def package_contains_marker(body: bytes, marker: str) -> bool:
+    """Require the exact typed marker in an XML part of the saved Office package."""
+    try:
+        with zipfile.ZipFile(BytesIO(body)) as archive:
+            return any(marker.encode("utf-8") in archive.read(name)
+                       for name in archive.namelist() if name.endswith(".xml"))
+    except (OSError, ValueError, zipfile.BadZipFile):
+        return False
 
 
 def _new_version(before: list[dict], after: list[dict]) -> bool:
@@ -181,11 +224,7 @@ def roundtrip(token, kind, name, results: Path, mark):
     history_before = rs.history(token, repo_id, name)
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=False, args=[
-                "--ozone-platform=wayland", "--enable-unsafe-webgpu",
-                "--enable-features=Vulkan", "--ignore-gpu-blocklist",
-                "--disable-dev-shm-usage", "--window-position=100,100",
-                "--window-size=1400,900"])
+            browser = p.chromium.launch(**browser_launch_options(HEADLESS))
             ctx = browser.new_context(viewport={"width": 1400, "height": 867})
             page = ctx.new_page()
             if not login(page, ADMIN, ADMIN_PW):
@@ -197,9 +236,7 @@ def roundtrip(token, kind, name, results: Path, mark):
                 page.screenshot(path=results / f"{kind}-opened.png")
                 return out
 
-            # Same trusted-input gesture the 66/66 suite uses: click a cell/shape,
-            # settle, type, commit with Enter (a spreadsheet keeps editing until
-            # Enter, and an open cell editor swallows Ctrl+S).
+            # Use a format-specific target where the fixture provides one.
             box = page.locator("#office-frame").bounding_box()
 
             def edit_at(fx, fy):
@@ -210,14 +247,34 @@ def roundtrip(token, kind, name, results: Path, mark):
                 page.keyboard.press("Enter")
                 return wait_status(host, lambda t: "unsaved" in t.lower(), 15)
 
-            dirty = edit_at(0.35, 0.30)
-            if "unsaved" not in dirty.lower():
-                click_editor(page)
+            if kind == "pptx" and box:
+                # Match the proven DeckCraft title gesture: double-click the
+                # first slide title, append the marker, then leave the shape.
+                page.mouse.dblclick(box["x"] + box["width"] * .58,
+                                    box["y"] + box["height"] * .48, delay=100)
+                page.wait_for_timeout(800)
                 page.keyboard.press("Control+End")
-                page.keyboard.type(marker, delay=25)
-                dirty = wait_status(host, lambda t: "unsaved" in t.lower(), 15)
+                page.keyboard.type(marker, delay=35)
+                page.mouse.click(box["x"] + box["width"] * .25,
+                                 box["y"] + box["height"] * .65)
+                page.wait_for_timeout(500)
+                dirty = wait_status(host, lambda t: "unsaved" in t.lower(), 2)
+                page.screenshot(path=results / f"{kind}-typed.png")
+            else:
+                dirty = edit_at(0.35, 0.30)
+                if "unsaved" not in dirty.lower():
+                    click_editor(page)
+                    page.keyboard.press("Control+End")
+                    page.keyboard.type(marker, delay=25)
+                    dirty = wait_status(host, lambda t: "unsaved" in t.lower(), 15)
             out["marker"] = marker
-            mark(f"{kind}_edit_registered", "unsaved" in dirty.lower(), f"status={dirty!r}")
+            if kind == "pptx":
+                typed_visible = visible_marker(page.screenshot(), marker)
+                mark(f"{kind}_edit_registered", typed_visible is True,
+                     "unique marker visible in the edited DeckCraft canvas" if typed_visible else
+                     f"NOT_VERIFIED: edited title marker OCR={typed_visible!r}")
+            else:
+                mark(f"{kind}_edit_registered", "unsaved" in dirty.lower(), f"status={dirty!r}")
 
             save_requests = []
 
@@ -262,6 +319,9 @@ def roundtrip(token, kind, name, results: Path, mark):
          save_payload is not None and save_payload == body,
          f"payload_sha256={_sha(save_payload) if save_payload is not None else 'missing'} "
          f"readback_sha256={_sha(body)}")
+    mark(f"{kind}_saved_file_contains_typed_marker", package_contains_marker(body, marker),
+         "unique edit marker found in saved package XML" if package_contains_marker(body, marker)
+         else "NOT_VERIFIED: typed marker missing from saved package XML")
     history_after = rs.history(token, repo_id, name)
     end = time.time() + 60
     while not _new_version(history_before, history_after) and time.time() < end:
@@ -363,14 +423,19 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=os.environ.get("RESULTS_DIR", "/tmp/fidelity-probe"))
     ap.add_argument("--only", choices=("docx", "xlsx", "pptx"))
+    ap.add_argument("--headless", action="store_true",
+                    help="use headless Chromium (for isolated browser containers without Wayland)")
     args = ap.parse_args()
+    global HEADLESS
+    HEADLESS = args.headless
     results = Path(args.results)
     results.mkdir(parents=True, exist_ok=True)
 
     checks, outcome = [], {"cases": {}}
     outcome["provenance"] = {
         "source_commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
-                                         text=True, check=True).stdout.strip(),
+                                         text=True, check=False).stdout.strip() or "NOT_AVAILABLE",
+        "browser_mode": "headless" if args.headless else "headed-wayland",
         "scripts_sha256": {Path(path).name: _sha(Path(path).read_bytes()) for path in (
             __file__, fidelity_compare.__file__, fidelity_corpus.__file__)},
     }

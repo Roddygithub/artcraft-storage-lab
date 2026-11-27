@@ -1,0 +1,567 @@
+{
+ "cases": {
+  "docx": {
+   "kind": "docx",
+   "editor": "WordCraft",
+   "fixture_sha256": "9242638c8fda03dae254a93756d98b51f660621d06294a4b5ef97c663cc22fde",
+   "marker": "<synthetic-marker>",
+   "saved_readback_sha256": "b48603f360c7d937880c9708db281312135d51aaded6d20c6b34b4d3d339bfde",
+   "save_payload_sha256": "b48603f360c7d937880c9708db281312135d51aaded6d20c6b34b4d3d339bfde",
+   "comparison": {
+    "verdicts": {
+     "paragraphs": "ALTERED",
+     "paragraph_count": "ALTERED",
+     "tables": "PRESERVED",
+     "images": "PRESERVED",
+     "page_breaks": "ALTERED",
+     "list_paragraphs": "ALTERED",
+     "bold_runs": "ALTERED",
+     "italic_runs": "ALTERED",
+     "colour_runs": "ALTERED",
+     "paragraph_styles": "ALTERED",
+     "style_definitions": "PRESERVED",
+     "heading1": "ALTERED",
+     "title_style": "ALTERED",
+     "sectPr": "PRESERVED",
+     "header": "PRESERVED",
+     "footer_page_field": "PRESERVED",
+     "accents": "ALTERED",
+     "cjk": "ALTERED"
+    },
+    "counts": {
+     "ALTERED": 12,
+     "PRESERVED": 6
+    },
+    "regressions": [
+     "accents",
+     "bold_runs",
+     "cjk",
+     "colour_runs",
+     "heading1",
+     "italic_runs",
+     "list_paragraphs",
+     "page_breaks",
+     "paragraph_count",
+     "paragraph_styles",
+     "paragraphs",
+     "title_style"
+    ]
+   },
+   "post_reopen_api_sha256": "b48603f360c7d937880c9708db281312135d51aaded6d20c6b34b4d3d339bfde",
+   "reopen": {
+    "login_ok": true,
+    "editor_ready": true,
+    "relay_sha256": "b48603f360c7d937880c9708db281312135d51aaded6d20c6b34b4d3d339bfde",
+    "marker_visible": true,
+    "verified": true
+   }
+  },
+  "xlsx": {
+   "kind": "xlsx",
+   "editor": "GridCraft",
+   "fixture_sha256": "e4b51af554e0dcd2f5a82f0e057c6c747dce6aa022e7323c74e9729d57c0dd99",
+   "marker": "<synthetic-marker>",
+   "saved_readback_sha256": "46475e78c54852e7c7ddb1b5929ad08758506556710eaa0840cdfeda1948d5ca",
+   "save_payload_sha256": "46475e78c54852e7c7ddb1b5929ad08758506556710eaa0840cdfeda1948d5ca",
+   "comparison": {
+    "verdicts": {
+     "sheet_count": "PRESERVED",
+     "sheet_names": "PRESERVED",
+     "formulas": "PRESERVED",
+     "cross_sheet_formula": "PRESERVED",
+     "sum_formula": "PRESERVED",
+     "date_format": "PRESERVED",
+     "header_fill": "PRESERVED",
+     "borders": "ALTERED",
+     "cell_values": "PRESERVED",
+     "number_formats": "ALTERED",
+     "fills": "ALTERED",
+     "fonts": "ALTERED",
+     "charts": "NOT_SUPPORTED"
+    },
+    "counts": {
+     "PRESERVED": 8,
+     "ALTERED": 4,
+     "NOT_SUPPORTED": 1
+    },
+    "regressions": [
+     "borders",
+     "fills",
+     "fonts",
+     "number_formats"
+    ]
+   },
+   "post_reopen_api_sha256": "46475e78c54852e7c7ddb1b5929ad08758506556710eaa0840cdfeda1948d5ca",
+   "reopen": {
+    "login_ok": true,
+    "editor_ready": true,
+    "relay_sha256": "46475e78c54852e7c7ddb1b5929ad08758506556710eaa0840cdfeda1948d5ca",
+    "marker_visible": true,
+    "verified": true
+   }
+  },
+  "pptx": {
+   "kind": "pptx",
+   "editor": "DeckCraft",
+   "fixture_sha256": "8d18b3951cb7f47db1e3d0075c5cc64fc4501ea4af5c020118d6e62b74780f45",
+   "marker": "<synthetic-marker>",
+   "saved_readback_sha256": "07ed9a77cf9ead2cc34668e824c27e817dac74342ac32ffdfd10d665c6fe77ed",
+   "save_payload_sha256": "07ed9a77cf9ead2cc34668e824c27e817dac74342ac32ffdfd10d665c6fe77ed",
+   "comparison": {
+    "verdicts": {
+     "slide_count": "PRESERVED",
+     "slide_order": "PRESERVED",
+     "slide_structure": "PRESERVED",
+     "shapes": "PRESERVED",
+     "shape_count": "PRESERVED",
+     "slide_dimensions": "PRESERVED",
+     "geometry": "PRESERVED",
+     "texts": "PRESERVED",
+     "images": "PRESERVED",
+     "fills": "PRESERVED"
+    },
+    "counts": {
+     "PRESERVED": 10
+    },
+    "regressions": []
+   },
+   "post_reopen_api_sha256": "07ed9a77cf9ead2cc34668e824c27e817dac74342ac32ffdfd10d665c6fe77ed",
+   "reopen": {
+    "login_ok": true,
+    "editor_ready": true,
+    "relay_sha256": "07ed9a77cf9ead2cc34668e824c27e817dac74342ac32ffdfd10d665c6fe77ed",
+    "marker_visible": true,
+    "verified": true
+   }
+  }
+ },
+ "provenance": {
+  "source_commit": "NOT_AVAILABLE",
+  "browser_mode": "headless",
+  "scripts_sha256": {
+   "fidelity_probe.py": "65d0c680118ce673761614dcee3f2c5fb5d960b6bd62ae28d928af69e1119e10",
+   "fidelity_compare.py": "4c468573b2066c2a412553190f49b088b814e936c899f46c70e677f30721f8c4",
+   "fidelity_corpus.py": "fe42ef87a71ecdf1a8270567e8b8422366a1b84415c25964ae06fcf438ba7250"
+  }
+ },
+ "checks": [
+  {
+   "name": "docx_editor_opened",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "docx_edit_registered",
+   "ok": true,
+   "detail": "status='unsaved changes'"
+  },
+  {
+   "name": "docx_save_confirmed",
+   "ok": true,
+   "detail": "saved to Seafile"
+  },
+  {
+   "name": "docx_save_payload_matches_seafile_readback",
+   "ok": true,
+   "detail": "payload_sha256=<id> readback_sha256=<id>"
+  },
+  {
+   "name": "docx_saved_file_contains_typed_marker",
+   "ok": true,
+   "detail": "unique edit marker found in saved package XML"
+  },
+  {
+   "name": "docx_save_created_seafile_version",
+   "ok": true,
+   "detail": "before=1 after=2"
+  },
+  {
+   "name": "docx_saved_file_structurally_valid",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "name": "docx_fidelity_paragraphs",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_paragraph_count",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_tables",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_images",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_page_breaks",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_list_paragraphs",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_bold_runs",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_italic_runs",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_colour_runs",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_paragraph_styles",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_style_definitions",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_heading1",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_title_style",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_sectPr",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_header",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_footer_page_field",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "docx_fidelity_accents",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_fidelity_cjk",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "docx_reopen_login",
+   "ok": true,
+   "detail": "url=http://seafile.lab/"
+  },
+  {
+   "name": "docx_reopen_ready",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "docx_reopened_marker_visible",
+   "ok": true,
+   "detail": "Tesseract marker OCR passed"
+  },
+  {
+   "name": "docx_reopen_editor_received_saved_bytes",
+   "ok": true,
+   "detail": "relay_statuses=[200] relay_sha256=<id>"
+  },
+  {
+   "name": "docx_editor_reopen_verified",
+   "ok": true,
+   "detail": "fresh authenticated editor received saved bytes and visibly rendered marker"
+  },
+  {
+   "name": "docx_fidelity_stable_across_editor_reopen",
+   "ok": true,
+   "detail": "editor-relayed verdicts identical"
+  },
+  {
+   "name": "docx_post_reopen_api_bytes_unchanged",
+   "ok": true,
+   "detail": "sha256=<id>"
+  },
+  {
+   "name": "xlsx_editor_opened",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "xlsx_edit_registered",
+   "ok": true,
+   "detail": "status='unsaved changes'"
+  },
+  {
+   "name": "xlsx_save_confirmed",
+   "ok": true,
+   "detail": "saved to Seafile"
+  },
+  {
+   "name": "xlsx_save_payload_matches_seafile_readback",
+   "ok": true,
+   "detail": "payload_sha256=<id> readback_sha256=<id>"
+  },
+  {
+   "name": "xlsx_saved_file_contains_typed_marker",
+   "ok": true,
+   "detail": "unique edit marker found in saved package XML"
+  },
+  {
+   "name": "xlsx_save_created_seafile_version",
+   "ok": true,
+   "detail": "before=1 after=2"
+  },
+  {
+   "name": "xlsx_saved_file_structurally_valid",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "name": "xlsx_fidelity_sheet_count",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_sheet_names",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_formulas",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_cross_sheet_formula",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_sum_formula",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_date_format",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_header_fill",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_borders",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "xlsx_fidelity_cell_values",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "xlsx_fidelity_number_formats",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "xlsx_fidelity_fills",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "xlsx_fidelity_fonts",
+   "ok": false,
+   "detail": "ALTERED"
+  },
+  {
+   "name": "xlsx_fidelity_charts",
+   "ok": true,
+   "detail": "NOT_SUPPORTED"
+  },
+  {
+   "name": "xlsx_reopen_login",
+   "ok": true,
+   "detail": "url=http://seafile.lab/"
+  },
+  {
+   "name": "xlsx_reopen_ready",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "xlsx_reopened_marker_visible",
+   "ok": true,
+   "detail": "Tesseract marker OCR passed"
+  },
+  {
+   "name": "xlsx_reopen_editor_received_saved_bytes",
+   "ok": true,
+   "detail": "relay_statuses=[200] relay_sha256=<id>"
+  },
+  {
+   "name": "xlsx_editor_reopen_verified",
+   "ok": true,
+   "detail": "fresh authenticated editor received saved bytes and visibly rendered marker"
+  },
+  {
+   "name": "xlsx_fidelity_stable_across_editor_reopen",
+   "ok": true,
+   "detail": "editor-relayed verdicts identical"
+  },
+  {
+   "name": "xlsx_post_reopen_api_bytes_unchanged",
+   "ok": true,
+   "detail": "sha256=<id>"
+  },
+  {
+   "name": "pptx_editor_opened",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "pptx_edit_registered",
+   "ok": true,
+   "detail": "unique marker visible in the edited DeckCraft canvas"
+  },
+  {
+   "name": "pptx_save_confirmed",
+   "ok": true,
+   "detail": "saved to Seafile"
+  },
+  {
+   "name": "pptx_save_payload_matches_seafile_readback",
+   "ok": true,
+   "detail": "payload_sha256=<id> readback_sha256=<id>"
+  },
+  {
+   "name": "pptx_saved_file_contains_typed_marker",
+   "ok": true,
+   "detail": "unique edit marker found in saved package XML"
+  },
+  {
+   "name": "pptx_save_created_seafile_version",
+   "ok": true,
+   "detail": "before=1 after=2"
+  },
+  {
+   "name": "pptx_saved_file_structurally_valid",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "name": "pptx_fidelity_slide_count",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_slide_order",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_slide_structure",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_shapes",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_shape_count",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_slide_dimensions",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_geometry",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_texts",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_images",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_fidelity_fills",
+   "ok": true,
+   "detail": "PRESERVED"
+  },
+  {
+   "name": "pptx_reopen_login",
+   "ok": true,
+   "detail": "url=http://seafile.lab/"
+  },
+  {
+   "name": "pptx_reopen_ready",
+   "ok": true,
+   "detail": "status='ready'"
+  },
+  {
+   "name": "pptx_reopened_marker_visible",
+   "ok": true,
+   "detail": "Tesseract marker OCR passed"
+  },
+  {
+   "name": "pptx_reopen_editor_received_saved_bytes",
+   "ok": true,
+   "detail": "relay_statuses=[200] relay_sha256=<id>"
+  },
+  {
+   "name": "pptx_editor_reopen_verified",
+   "ok": true,
+   "detail": "fresh authenticated editor received saved bytes and visibly rendered marker"
+  },
+  {
+   "name": "pptx_fidelity_stable_across_editor_reopen",
+   "ok": true,
+   "detail": "editor-relayed verdicts identical"
+  },
+  {
+   "name": "pptx_post_reopen_api_bytes_unchanged",
+   "ok": true,
+   "detail": "sha256=<id>"
+  }
+ ],
+ "passed": 67,
+ "failed": 16,
+ "ok": false
+}

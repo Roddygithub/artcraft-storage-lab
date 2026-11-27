@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,27 @@ def write_private_env(path, values):
         path.chmod(0o600)
     finally:
         os.umask(old_mask)
+
+
+def install_podman_cli_compat(run):
+    """Make podman-compose's trailing --remote=false work with Podman 6."""
+    real_podman = shutil.which('podman')
+    if not real_podman:
+        raise RuntimeError('Podman executable is required')
+    directory = run / 'compat/bin'
+    directory.mkdir(parents=True, mode=0o700)
+    wrapper = directory / 'podman'
+    wrapper.write_text(
+        '#!/bin/bash\n'
+        'args=()\n'
+        'remote=()\n'
+        'for arg in "$@"; do\n'
+        '  if [[ "$arg" == "--remote=false" ]]; then remote=(--remote=false); '
+        'else args+=("$arg"); fi\n'
+        'done\n'
+        f'exec {shlex.quote(real_podman)} "${{remote[@]}}" "${{args[@]}}"\n')
+    wrapper.chmod(0o700)
+    return directory
 
 
 def wait_for_seahub(port, timeout=600):
@@ -80,6 +102,17 @@ def configure_app(run, selected):
     return script
 
 
+def fidelity_probe_command():
+    """Run the stricter OCR-gated roundtrip inside the isolated browser service."""
+    return [
+        'run', '--rm', 'browser', 'bash', '-lc',
+        'apt-get update -qq && '
+        'apt-get install -y -qq --no-install-recommends tesseract-ocr && '
+        'pip install -q --break-system-packages playwright==1.49.0 Pillow==13.0.0 && '
+        'python3 lab/real-seafile/fidelity_probe.py --headless --results /results/fidelity-probe',
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir', type=Path, required=True, help='new private directory outside the repository')
@@ -87,6 +120,8 @@ def main():
     parser.add_argument('--manifest', type=Path, required=True, help='exact lowercase SHA-256 manifest JSON for --static')
     parser.add_argument('--editors', nargs='+', choices=('wordcraft', 'gridcraft', 'deckcraft'),
                         default=('wordcraft', 'gridcraft', 'deckcraft'))
+    parser.add_argument('--fidelity-probe', action='store_true',
+                        help='also run the OCR-gated real-editor fidelity probe (requires all three editors)')
     parser.add_argument('--seafile-port', type=int, default=18080)
     args = parser.parse_args()
     run = args.run_dir.expanduser().resolve()
@@ -98,12 +133,15 @@ def main():
         parser.error('--seafile-port must be between 1 and 65535')
     if len(args.editors) != len(set(args.editors)):
         parser.error('--editors cannot contain duplicates')
+    if args.fidelity_probe and set(args.editors) != {'wordcraft', 'gridcraft', 'deckcraft'}:
+        parser.error('--fidelity-probe requires WordCraft, GridCraft, and DeckCraft')
     expected = json.loads(args.manifest.read_text())
     static = args.static.expanduser().resolve()
     missing = [name for name in args.editors if not (static / name).is_dir()]
     if missing:
         parser.error(f'--static lacks selected editor bundles: {", ".join(missing)}')
     run.mkdir(mode=0o700, parents=True)
+    compat_bin = install_podman_cli_compat(run)
     local.snapshot(run, static, expected)
     shutil.copy2(HERE / 'compose.ce12.yml', run / 'compose.yml')
     (run / 'data/mysql').mkdir(parents=True)
@@ -126,6 +164,7 @@ def main():
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(('CONTAINER_', 'DOCKER_', 'COMPOSE_', 'PODMAN_'))}
     env.update(values)
+    env['PATH'] = str(compat_bin) + os.pathsep + env.get('PATH', '')
     env['COMPOSE_PROJECT_NAME'] = project
     log = run / 'launcher.log'
     local.command(['podman', '--remote=false', 'info', '--format', '{{.Host.Security.Rootless}}'], run, env, log)
@@ -142,12 +181,16 @@ def main():
             local.command(compose + ['exec', '-T', 'seafile', 'python3', '-c', script], run, env, log, 630)
             local.command(compose + ['restart', 'seafile'], run, env, log)
             wait_for_seahub(args.seafile_port)
-            for editor in args.editors:
-                result_dir = f'/results/{editor}'
-                (run / 'results' / editor).mkdir()
-                local.command(compose + ['run', '--rm', '-e', f'RESULTS_DIR={result_dir}',
-                                         '-e', f'BROWSER_ONLY_EDITOR={editor}', 'browser'],
-                              run, env, log, 1500)
+            if args.fidelity_probe:
+                (run / 'results' / 'fidelity-probe').mkdir()
+                local.command(compose + fidelity_probe_command(), run, env, log, 3600)
+            else:
+                for editor in args.editors:
+                    result_dir = f'/results/{editor}'
+                    (run / 'results' / editor).mkdir()
+                    local.command(compose + ['run', '--rm', '-e', f'RESULTS_DIR={result_dir}',
+                                             '-e', f'BROWSER_ONLY_EDITOR={editor}', 'browser'],
+                                  run, env, log, 1500)
         finally:
             try:
                 local.command(compose + ['logs', '--no-color'], run, env, run / 'services.log', 180)

@@ -98,7 +98,10 @@ python3 lab/real-seafile/local_ce12.py \
 
 The run directory must be new and outside the checkout. `--editors` accepts
 `wordcraft`, `gridcraft`, and `deckcraft`; it defaults to all three. The default
-CE12 output directory and `.env` are private. Offline launcher check:
+CE12 output directory and `.env` are private. The launcher creates a private
+Podman CLI argument-order shim in that run directory so Podman 6 works with
+podman-compose's trailing `--remote=false` flag; it does not change the shared
+Podman service. Offline launcher check:
 `python3 tests/lab/test_local_ce12.py`; this check never starts containers.
 Retained CE12 browser results are under
 `results/2026-11-16-seafile12-byteproof/` (XLSX bytes retained alongside the DOCX/PPTX artifacts). The launcher replay passed 66/66
@@ -113,6 +116,16 @@ re-run. The retained results include sanitized assertions (committed
 sanitizer, unit-tested), screenshots, DOCX/PPTX readbacks, and the exact
 static asset manifest. The earlier runs remain historical evidence with their
 own one-off provenance.
+
+To run the stricter fidelity gate, add `--fidelity-probe` to the same launcher
+command. It runs `fidelity_probe.py` in the disposable browser service with
+headless Chromium (the default probe remains headed Wayland on the desktop),
+then requires a confirmed save, a new Seafile version, an exact `/relay/file`
+match to the saved bytes, OCR of the edited marker after a fresh login and
+reopen, and the marker in saved Office package XML. The command returns failure
+when any supported fixture feature is altered; those findings remain visible
+and are not relaxed to make the end-to-end checks pass. Retained 2026-11-27
+results are in `results/2026-11-27-ce12-fidelity-probe/`.
 
 ### Optional external HTTPS origins (offline candidate; runtime NOT VERIFIED)
 

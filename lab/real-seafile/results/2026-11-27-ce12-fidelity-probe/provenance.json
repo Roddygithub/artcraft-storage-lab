@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-27",
+  "base_commit": "b4d15823ba3fb4c3dd4a6ce8c577a1dc426408ce",
+  "source_file_sha256": {
+    "local_ce12.py": "0e3930389eeb735d1f601fdb5e9c91f6835e5aba74b777a32bb111b1b26e4484",
+    "local.py": "c328cfd2afab0d65a5cfec535d292745a8979d626ac24234268026161f09a17d",
+    "fidelity_probe.py": "65d0c680118ce673761614dcee3f2c5fb5d960b6bd62ae28d928af69e1119e10",
+    "fidelity_compare.py": "4c468573b2066c2a412553190f49b088b814e936c899f46c70e677f30721f8c4",
+    "fidelity_corpus.py": "fe42ef87a71ecdf1a8270567e8b8422366a1b84415c25964ae06fcf438ba7250",
+    "run_browser.py": "6aaf9de837d3fb129754ccaffe219a7ed83c448724cc97e0b3284f7bb3d27eb2",
+    "compose.ce12.yml": "3fc7b1cc1e09f4df24589ab443da8a59d87c0a94b0b29141433ffd4ee4c6db4b"
+  },
+  "sanitizer_sha256": {
+    "sanitize-browser-evidence.py": "f61186d8f6acfcc458d7677800658a1f59d626cc9df19b22af999771c1312e75",
+    "sanitize-fidelity-evidence.py": "39bfa43e515796827120da2e1e94fe28772d86c3cdd9598da3d6250613e73b9d"
+  },
+  "podman_flag_order_shim_sha256": "4f96012f4c17bcd9a7c62ee35bb5ab6472ff204f4c1e81d815a0764d8931018a",
+  "podman": "Podman version 6.1.4",
+  "podman_compose": "podman-compose version 1.6.0",
+  "isolated_host": "Linux Omarchy, rootless containers, loopback-only Seafile port",
+  "seafile_image": "docker.io/seafileltd/seafile-mc@sha256:7bbe7043facbc639a8e6144f32d50dc4d771191ecaa68002efb2b0237fb90358",
+  "other_images": [
+    "docker.io/library/mariadb:10.11",
+    "docker.io/library/memcached:1.6.29",
+    "mcr.microsoft.com/playwright/python:v1.49.0-noble"
+  ],
+  "editor_assets": {
+    "wordcraft": "storytold/wordcraft v0.13.2 wordcraft-web-0.13.2.zip sha256:b6c9c8d3a730495189ba0c213fe64313f317be8fc0611ac1ff8cdd6a4b20880c",
+    "gridcraft": "storytold/gridcraft v0.14.2 gridcraft-web-0.14.2.zip sha256:f6675cfe26f89f07cb9d9ff23a5ae0a946088eef6e22c93ac1141f0279f741f8",
+    "deckcraft": "storytold/deckcraft v0.16.0 deckcraft-web-0.16.0.zip sha256:8795d58ab02c30ad25f38525a79ee0e69c40b3d122e223dc04d2703827621f55"
+  },
+  "static_manifest_sha256": "5992ef05a3cbf66503f2886cb5fc897c4908862bcfdd09898474d3d690d15910",
+  "static_manifest_files": 54,
+  "campaigns": {
+    "standard": {
+      "run": "replay-2026-11-27-final",
+      "assertions": "66/66",
+      "launcher_exit": 0,
+      "synthetic_only": true,
+      "verified_replay": true
+    },
+    "fidelity_probe": {
+      "run": "fidelity-2026-11-27-final",
+      "checks": "67/83",
+      "altered_features": {
+        "docx": 12,
+        "xlsx": 4,
+        "pptx": 0
+      },
+      "xlsx_charts": "NOT_SUPPORTED",
+      "end_to_end_gates": "PASS for all three formats",
+      "launcher_exit": 1,
+      "exit_reason": "16 supported feature comparisons are ALTERED"
+    }
+  },
+  "cleanup": "Project-scoped cleanup ran. No artcraft-ce12 containers or networks remained; one unrelated, already-exited Podman container was left untouched.",
+  "production_touched": false,
+  "credentials": "Random synthetic credentials were generated in the private run directory and are not retained in this repository."
+}

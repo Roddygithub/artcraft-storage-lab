@@ -55,6 +55,36 @@ class CE12LauncherTest(unittest.TestCase):
             self.assertEqual(error.exception.code, 2)
             self.assertFalse(run.exists())
 
+    def test_fidelity_probe_requires_all_three_editors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            static = base / 'static'; static.mkdir()
+            manifest = base / 'manifest.json'; manifest.write_text('{}')
+            run = base / 'run'
+            argv = ['local_ce12.py', '--run-dir', str(run), '--static', str(static),
+                    '--manifest', str(manifest), '--editors', 'wordcraft', '--fidelity-probe']
+            with patch.object(sys, 'argv', argv), patch('sys.stderr'):
+                with self.assertRaises(SystemExit) as error:
+                    local_ce12.main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertFalse(run.exists())
+
+    def test_fidelity_probe_command_requires_ocr_and_headless_gate(self):
+        command = local_ce12.fidelity_probe_command()
+        self.assertEqual(command[:3], ['run', '--rm', 'browser'])
+        self.assertIn('tesseract-ocr', command[-1])
+        self.assertIn('fidelity_probe.py --headless', command[-1])
+        self.assertIn('/results/fidelity-probe', command[-1])
+
+    def test_podman_compose_flag_order_shim_is_private_and_executable(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(local_ce12.shutil, 'which', return_value='/usr/bin/podman'):
+            compat = local_ce12.install_podman_cli_compat(Path(directory))
+            wrapper = compat / 'podman'
+            self.assertEqual(wrapper.stat().st_mode & 0o777, 0o700)
+            self.assertIn('/usr/bin/podman', wrapper.read_text())
+            self.assertIn('remote=(--remote=false)', wrapper.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

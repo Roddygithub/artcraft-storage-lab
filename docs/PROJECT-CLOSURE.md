@@ -6,6 +6,29 @@ and coexistence requirements below are historical and no longer block closure.
 The active lab now targets Craft only. Missing office-format coverage, HTTPS
 acceptance, exact-source evidence and independent final review remain open.
 
+## Fresh CE12 runtime evidence — 2026-11-27
+
+The isolated rootless Seafile CE 12.0.14 replay has a fresh standard 66/66
+browser run and an OCR-gated fidelity-probe run. DOCX, XLSX and PPTX each
+passed the edit → saved payload/readback equality → new Seafile version →
+fresh authenticated editor → exact `/relay/file` bytes → visible OCR marker →
+unchanged post-reopen readback chain. Saved package XML contains the typed
+marker in all three formats.
+
+The semantic feature comparison is **67/83 passed**. Sixteen supported feature
+checks were `ALTERED` (12 DOCX, 4 XLSX); DeckCraft's ten checked features were
+preserved, and XLSX charts are recorded `NOT_SUPPORTED`. The strict fidelity
+launcher therefore exits nonzero; this is bounded format fidelity, not a full
+fidelity pass. Details, sanitized assertions, fixture/save/readback bytes,
+screenshots, exact asset manifest and verifier:
+[`2026-11-27-ce12-fidelity-probe`](../lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/).
+
+The default desktop probe remains headed Wayland; the isolated launcher uses
+headless Chromium inside its private browser container. This runtime is
+synthetic CE12 only. The owner server and production LXC were not accessed.
+HTTPS/hardware acceptance, production cutover, broad format coverage and the
+project GPT gate remain open.
+
 ## Fidelity evidence correction — 2026-11-20
 
 The archived 2026-11-18 `37/37` report is historical and not a reproducible

@@ -1,0 +1,5 @@
+repository: storytold/deckcraft
+release_tag: v0.16.0
+asset: deckcraft-web-0.16.0.zip
+sha256: 8795d58ab02c30ad25f38525a79ee0e69c40b3d122e223dc04d2703827621f55
+patched: no (upstream bundle as released)
