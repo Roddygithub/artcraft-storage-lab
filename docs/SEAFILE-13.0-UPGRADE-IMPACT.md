@@ -13,7 +13,9 @@ zero-patch WOPI bridge?" for the production instance that already runs the Craft
 | Item | Value | How measured |
 |---|---|---|
 | OS | Debian GNU/Linux 13 (trixie) | `/etc/os-release` |
-| Seafile | Pro **12.0.14** (2025-05-29), binary package | `/opt/seafile/seafile-server-12.0.14` + `pro-data/` |
+| Seafile | Pro **12.0.14** (2025-05-29), binary package | `/opt/seafile/seafile-server-12.0.14` + `pro-data/`; Pro modules present (`pro/`, `institutions`, `organizations`, `role_permissions`) |
+| Licence | **none installed** — no `seafile-license*` file anywhere under `/opt/seafile` | `find /opt/seafile -iname '*licen*'` (only Python package licences) |
+| Accounts | **1** (`auth_user`), 4 stale rows in `ccnet_db.EmailUser` | `select count(*)`, `select id,is_active` |
 | Python | venv `/opt/seafile/python-venv`, CPython **3.13.5** | `python-venv/bin/python -V` |
 | Django actually used by Seahub | **4.2.21**, bundled in `seafile-server-latest/seahub/thirdpart` | `thirdpart/django/__init__.py` |
 | Django in venv | **6.0.7** (drift; not the one Seahub loads) | `pip list` |
@@ -86,8 +88,17 @@ the re-validation twice.
 
 Prerequisites to settle **before** any of these:
 
-1. **Pro binary/licence availability for 13.0** — the 13.0 Pro download requires active
-   maintenance; confirm with the vendor that the licence covers 13.0 before planning the cutover.
+1. **Licence — nothing to buy at this size, and no licence change is implied by 13.0.** Seafile PE
+   runs without a paid licence for **up to three users**
+   (<https://manual.seafile.com/13.0/setup_binary/installation/>), and this host has **one**
+   account and **no** licence file installed: it is already in the free tier. 13.0 Pro inherits
+   that. Two consequences to keep in mind:
+   - WOPI is a **Pro-only** feature (“Office Online Server Integration (Pro)”,
+     <https://manual.seafile.com/13.0/extension/office_web_app/>). Moving to Community Edition to
+     avoid licensing would remove the feature the bridge depends on — CE is not a fallback here.
+   - The only event that creates a paid obligation is exceeding three accounts.
+   The package download needs a **free** Customer Center account (not verified from here: the
+   portal was unreachable from the dev host).
 2. **Disk** — 4.6 G free on a 20 G thin-backed volume. A 13.0 Pro package plus a rollback copy of
    `/opt/seafile` (685 MB) and the DB dump (229 MB) fits, but with little margin; no new LXC
    snapshot (thin pool ~75 %), so use file-level backups taken off-LXC.
@@ -129,6 +140,7 @@ rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI 
 ## 7. Open questions for the owner
 
 1. Is C (Docker) acceptable as the target, or must the install stay binary?
-2. Does the Pro licence cover 13.0, and until when?
+2. Is the instance meant to stay at three accounts or fewer (free Pro tier), or should we budget
+   for a paid licence because more users are coming?
 3. Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?
 4. Who performs the human acceptance click after the upgrade?
