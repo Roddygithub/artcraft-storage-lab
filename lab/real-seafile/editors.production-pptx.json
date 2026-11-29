@@ -1,0 +1,10 @@
+{
+  "deckcraft": {
+    "app": "deckcraft",
+    "label": "DeckCraft v0.16.0 (upstream, unpatched)",
+    "extensions": [
+      "pptx"
+    ],
+    "url": "/editors/deckcraft/index.html?host=parent"
+  }
+}

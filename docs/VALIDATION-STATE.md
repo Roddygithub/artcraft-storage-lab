@@ -1,5 +1,33 @@
 # Validation checkpoint — candidate `123d2a0` (2026-11-17 remediated)
 
+## Production cutover — 2026-11-29 (EXECUTED, PPTX edit only)
+
+The bridge is now running against the real pve01 homelab with explicit owner
+authorization, as a single-format rollout: `OFFICE_WEB_APP_EDIT_FILE_EXTENSION
+= ('pptx',)` with `OFFICE_WEB_APP_FILE_EXTENSION = ()`. DOCX, XLSX and every
+other format keep their previous behaviour.
+
+- Bridge: LXC 116 `craft-bridge`, image `craft-bridge:local`
+  `sha256:7e3e72d3bc6c…` (the validated LXC 115 image, cloned rather than
+  rebuilt), `https://pve01.tailb64fb1.ts.net:8445`.
+- Production edit: one appended WOPI block in
+  `/opt/seafile/conf/seahub_settings.py`; rollback anchor
+  `pct snapshot 108 pre-artcraft-wopi-20261129`.
+- Browser suite on production: **15/15** (DeckCraft slice: open → edit → save →
+  version attributed to the opener → byte-equal readback → fresh-context
+  reopen, `downloads=0`).
+- Routing probe on production: **10/10** (owner PPTX routed with token; owner
+  DOCX and read-only-recipient PPTX get neither route nor token, plus the clean
+  fallback page).
+- Two restart incidents (settings file owned by `root`, `root`-owned
+  `/tmp/seahub_cache`) were diagnosed and fixed; `seafile` stayed up, only
+  Seahub was interrupted.
+
+Evidence: [`2026-11-29-production-cutover`](../lab/real-seafile/results/2026-11-29-production-cutover/)
+(`sha256sum -c SHA256SUMS` + `verify.py` pass). Runbook and deviations:
+`deploy/bridge/CUTOVER-pve01.md`. This does not close the GPT gate, the
+hardware acceptance or DOCX/XLSX enablement.
+
 ## Fresh CE12 runtime checkpoint — 2026-11-27
 
 The corrected replay ran on isolated, rootless Podman against the pinned
@@ -140,7 +168,7 @@ prove full pagination or font fidelity.
 ## Remaining unresolved work (post-remediation)
 
 1. **GPT_FINAL_GATE: PENDING** — No GPT-6 Sol review has run on candidate `123d2a0` (quota unavailable).
-2. **PRODUCTION_CUTOVER: NOT EXECUTED** — Requires explicit owner authorization for LXC 116 bridge creation and Seahub WOPI config change.
+2. **PRODUCTION_CUTOVER: EXECUTED 2026-11-29, PPTX edit only** — Bridge LXC 116 + Seahub WOPI block deployed with owner authorization; 15/15 browser and 10/10 routing assertions on production. Widening to DOCX/XLSX is a separate authorized change. See `deploy/bridge/CUTOVER-pve01.md`.
 3. **Clipboard copy editor→OS** — **FAIL, cause proven 2026-11-18**: WordCraft's copy path uses the async Clipboard API and the frame chain denies `clipboard-write` by Permissions Policy. The blocking delegation is **Seahub's own WOPI iframe** (`frontend/src/view-file-collabora-online.js`, no `allow` attribute); a plain `allow` is insufficient because that iframe is form-POST-targeted with no `src`, so the `'src'` allowlist resolves to the wrong origin. Paste is unaffected (it uses the synchronous `paste` event) and persists correctly. Fixing copy requires a Seahub front-end patch (forbidden by the project's no-patch rule) or same-origin bridge hosting (a security regression).
 4. **Read-only share propagation** — Superseded by the 2026-11-18 routing probe: with `OFFICE_WEB_APP_FILE_EXTENSION = ()` a real read-only share recipient gets no WOPI route/token and a clean fallback page (8/8). The earlier "CE 12.0.14 limitation" attribution is withdrawn. Broad read-only *viewing* of every format is still NOT VERIFIED.
 5. **Read-only viewer routes** — Not enabled; WOPI `can_edit` host boundary means view routes unsafe for untrusted viewers without host patch. The edit-only configuration (`OFFICE_WEB_APP_FILE_EXTENSION = ()`) is the verified mitigation.
@@ -148,8 +176,8 @@ prove full pagination or font fidelity.
 
 ## Next steps
 
-1. Obtain owner authorization for production cutover (LXC 116 + Seahub config).
-2. Schedule GPT-6 Sol review when quota available.
+1. Run the GPT final gate on the current HEAD (with the production evidence); it is the remaining project-level gate.
+2. Decide, with explicit authorization, whether to widen the edit list to DOCX/XLSX, one format at a time, using the routing probe as the security gate.
 3. Consider upstream editor fix for clipboard persistence (WordCraft).
 4. Consider upstream Seafile fix for share propagation and token TTL enforcement.
 

@@ -16,8 +16,11 @@ from pathlib import Path
 REPO_RUNNER = Path("lab/real-seafile/run_browser.py")
 DEPLOYED_RUNNER = Path("/home/roddy/.cache/artcraft-storage-lab/deploy-proxmox/e2e/run_browser.py")
 
-# The transformation: replace the STATIC path
-STATIC_REPO = 'STATIC = "/app/lab/real-seafile/static"'
+# The transformation: replace the STATIC path. Since 2026-11-29 the repo runner
+# reads BROWSER_STATIC_DIR with this default, so the line to replace is the
+# environment-aware one; replacing it reproduces the historical deployed copy
+# byte for byte, which is what the 2026-11-17 provenance records.
+STATIC_REPO = 'STATIC = os.environ.get("BROWSER_STATIC_DIR", "/app/lab/real-seafile/static")'
 STATIC_DEPLOYED = 'STATIC = "/home/roddy/.cache/artcraft-storage-lab/pptx-candidate-20261108/static"'
 
 def sha256(path: Path) -> str:
@@ -34,7 +37,10 @@ def main():
         return 1
     repo_content = REPO_RUNNER.read_text()
     repo_hash = sha256(REPO_RUNNER)
-    expected_repo_hash = "6aaf9de837d3fb129754ccaffe219a7ed83c448724cc97e0b3284f7bb3d27eb2"
+    # Current repo version (2026-11-29: BROWSER_STATIC_DIR support).
+    expected_repo_hash = "da5e9584fe0464ac4af9f422d88fc4d429914a7493c0195b1232b2281cb1263c"
+    # The repo version the 2026-11-17 deployed copy was produced from.
+    historical_repo_hash = "6aaf9de837d3fb129754ccaffe219a7ed83c448724cc97e0b3284f7bb3d27eb2"
     if repo_hash != expected_repo_hash:
         print(f"ERROR: Repo runner hash mismatch! Expected {expected_repo_hash}, got {repo_hash}", file=sys.stderr)
         return 1
@@ -83,7 +89,7 @@ def main():
         if prov.get("sanitizer_sha256") != expected_sanitizer_hash:
             print(f"ERROR: provenance.json sanitizer_sha256 mismatch!", file=sys.stderr)
             return 1
-        if prov.get("browser_runner_repo_sha256") != expected_repo_hash:
+        if prov.get("browser_runner_repo_sha256") != historical_repo_hash:
             print(f"ERROR: provenance.json browser_runner_repo_sha256 mismatch!", file=sys.stderr)
             return 1
         print("Provenance.json hashes:  OK")

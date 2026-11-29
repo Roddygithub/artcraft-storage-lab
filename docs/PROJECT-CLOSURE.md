@@ -6,6 +6,37 @@ and coexistence requirements below are historical and no longer block closure.
 The active lab now targets Craft only. Missing office-format coverage, HTTPS
 acceptance, exact-source evidence and independent final review remain open.
 
+## Production cutover — 2026-11-29 (PPTX edit only)
+
+With explicit owner authorization, the zero-patch WOPI bridge was deployed to
+the real pve01 homelab, for **PPTX edit only**. This is the first time a change
+was made to the production Seafile (LXC 108, native 12.0.14): one appended WOPI
+block in `/opt/seafile/conf/seahub_settings.py`, backed up as
+`seahub_settings.py.pre-artcraft-wopi-20261129`, with rollback anchor
+`pct snapshot 108 pre-artcraft-wopi-20261129`. The bridge runs in LXC 116 with
+the image already validated on LXC 115, served at
+`https://pve01.tailb64fb1.ts.net:8445`.
+
+Production evidence, both campaigns from outside the homelab over the tailnet:
+
+| Campaign | Result |
+| --- | --- |
+| Browser suite (DeckCraft slice) | **15/15** — open → edit → save → new version attributed to the opener → byte-equal readback → fresh-context reopen, `downloads=0` |
+| Routing probe | **10/10** — owner PPTX gets the edit route and token; owner DOCX and read-only-recipient PPTX get neither, with the clean "Online view is not applicable to this file format" page |
+
+The read-only result is the security-relevant one: `OFFICE_WEB_APP_FILE_EXTENSION
+= ()` leaves no view-token path, which is what keeps the host's `can_edit`-blind
+`PutFile` out of untrusted hands. Two restart incidents (settings file readable
+only by `root`, `root`-owned `/tmp/seahub_cache`) were fixed during the change;
+the file service stayed up throughout.
+
+This does **not** close the ledger: DOCX/XLSX are still unrouted, broad document
+fidelity is still bounded, human HTTPS/hardware acceptance was not part of this
+run, copy editor→OS remains blocked by Seahub's own WOPI iframe policy, the
+independent review has not run and the project GPT gate is pending. Evidence:
+`lab/real-seafile/results/2026-11-29-production-cutover/`; runbook and deviations:
+`deploy/bridge/CUTOVER-pve01.md`.
+
 ## Fresh CE12 runtime evidence — 2026-11-27
 
 The isolated rootless Seafile CE 12.0.14 replay has a fresh standard 66/66
@@ -448,5 +479,6 @@ and its verifier; the correction lives in
 reproducible with `recompare.py` plus `SHA256SUMS`.
 
 This is bounded synthetic-fixture coverage. Broad arbitrary-document fidelity,
-production cutover, human HTTPS/hardware acceptance, an independent review and
-the project GPT gate remain open; upstream stays LOCKED.
+human HTTPS/hardware acceptance, an independent review and the project GPT gate
+remain open; upstream stays LOCKED. (Production cutover is no longer open: it
+ran on 2026-11-29 for PPTX edit only — see the section at the top of this file.)

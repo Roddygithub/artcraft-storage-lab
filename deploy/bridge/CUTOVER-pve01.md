@@ -1,8 +1,11 @@
-# Production cutover runbook — pve01 homelab (PREPARED, NOT EXECUTED)
+# Production cutover runbook — pve01 homelab (EXECUTED 2026-11-29)
 
-Status: **PREPARED 2026-11-17, execution requires explicit owner authorization.**
-Everything below was verified read-only against the real environment. Nothing on
-the production Seafile (LXC 108) was changed. `UPSTREAM_STATUS=LOCKED`.
+Status: **EXECUTED 2026-11-29 with explicit owner authorization.** The sections
+below are kept as written when the runbook was prepared (2026-11-17); the
+[execution record](#execution-record-2026-11-29) at the end states what actually
+ran, what deviated, and the two incidents that occurred. `UPSTREAM_STATUS=LOCKED`
+— the GPT final gate is still pending, so this is a scoped production rollout,
+not a final green light.
 
 ## Discovered production facts (read-only inspection)
 
@@ -62,7 +65,7 @@ Hardware acceptance (headed Chromium on real Omarchy/Wayland, GTX 1060):
 
 Evidence retained: `lab/real-seafile/results/2026-11-17-proxmox-isolated/` (sanitized JSON, byte-proof artifacts, screenshots, provenance.json, SHA256SUMS, verify.py).
 
-## Prepared change scope (NOT EXECUTED)
+## Prepared change scope (as executed on 2026-11-29 — see deviations below)
 
 1. `pct snapshot 108 pre-artcraft-wopi-20261117` (rollback anchor; seconds).
 2. Create production bridge LXC 116 `craft-bridge` (1 core, 1G RAM, 8G rootfs):
@@ -100,7 +103,8 @@ Evidence retained: `lab/real-seafile/results/2026-11-17-proxmox-isolated/` (sani
    ONLYOFFICE, so this only matters for formats NOT in the edit list).
 4. Restart Seahub (~30–60 s interruption; Seafile file service keeps running).
 5. Create a dedicated synthetic test account + synthetic library (never the
-   owner's account), then run the 66-assertion browser suite against production.
+   owner's account), then run the browser suite against production (executed as
+   the DeckCraft-only 15-assertion slice; see deviations).
    **The test library must be OUTSIDE the `ARTCRAFT_REPO_IDS` allowlist** — for a
    repo inside the allowlist the legacy ARTCRAFT route wins (1st priority) and the
    suite would validate the old gateway, not the WOPI bridge.
@@ -177,7 +181,80 @@ These are **editor/Seafile limitations**, not bridge failures. Documented for tr
 
 ---
 
-**PRODUCTION_CUTOVER: NOT EXECUTED**  
-**PRODUCTION_APPROVAL: PENDING**  
+## Execution record (2026-11-29)
+
+Authorization: the owner reviewed this runbook and answered "oui vas y" before
+any production change. Snapshot taken first, all other guests untouched.
+
+### What was deployed
+
+| Item | Actual value |
+| --- | --- |
+| Rollback anchor | `pct snapshot 108 pre-artcraft-wopi-20261129` (2026-11-29 14:17:28); thin pool at 71.9 % before the snapshot, ~43.7 GiB free |
+| Bridge guest | LXC 116 `craft-bridge`, unprivileged Debian, 1 vCPU, 1024 MB RAM, 512 MB swap, 20 G rootfs, `192.168.1.116`, `onboot 0` on creation |
+| Bridge image | `craft-bridge:local` `sha256:7e3e72d3bc6cb0a843d5553f0f1d40c7d010fd92ec3004d167cb9a49f0767f87` — the exact image validated on LXC 115 |
+| Editor bundles in CT 116 | wordcraft v0.13.2, gridcraft v0.14.2, deckcraft v0.16.0 (54 files, manifest `be35299d…`); only deckcraft is routed |
+| Relay | `artcraft-bridge-relay.service` on pve01: `socat TCP-LISTEN:443,bind=192.168.1.10,fork TCP:100.96.244.20:443`, `User=nobody` + `CAP_NET_BIND_SERVICE` |
+| Ingress | `tailscale serve --bg --https=8445 http://192.168.1.116:8778` on pve01 (valid cert, tailnet-only) |
+| Production edit | one appended WOPI block in `/opt/seafile/conf/seahub_settings.py` (now 3055 bytes, `seafile:seafile 640`), backup `seahub_settings.py.pre-artcraft-wopi-20261129` |
+| Settings | `ENABLE_OFFICE_WEB_APP=True`, `OFFICE_WEB_APP_BASE_URL=http://192.168.1.116:8778/wopi/discovery.xml`, `OFFICE_WEB_APP_FILE_EXTENSION=()`, `ENABLE_OFFICE_WEB_APP_EDIT=True`, `OFFICE_WEB_APP_EDIT_FILE_EXTENSION=('pptx',)` |
+
+Verified after the change: container→`svc-seafile-host` chain returns `200 pong`,
+`/healthz` returns `ok`, discovery returns XML from inside LXC 108 (sha256
+`a7e372c0…`), `seahub` active, `/api2/ping/` = `pong`, `seafile` untouched.
+
+### Results
+
+| Campaign | Result | Evidence |
+| --- | --- | --- |
+| Browser suite, `BROWSER_ONLY_EDITOR=deckcraft` | **15/15 PASS** | open from file list → edit → save → version 2 attributed to the opener → readback byte-equal to relay → fresh-context reopen keeps the edit, `downloads=0` |
+| Routing probe (owner/reader, pptx/docx) | **10/10 PASS** | owner pptx = edit route + token; owner docx = no route, no token; read-only recipient pptx = no route, no token, "Online view is not applicable to this file format" + Download |
+
+Package: `lab/real-seafile/results/2026-11-29-production-cutover/`
+(`browser.json`, `routing.json`, `routing_probe.py`, seven screenshots, the three
+PPTX stages, `provenance.json`, `README.md`, `SHA256SUMS`, `verify.py`).
+`sha256sum -c SHA256SUMS` and `python3 verify.py` both pass locally.
+
+### Deviations from the prepared runbook
+
+1. **CT 116 was cloned from the validated LXC 115, not built fresh.** A rebuild
+   could not be proven identical to the image that passed the isolated suite, so
+   the clone guarantees byte-identical bridge code. The Seafile test containers
+   were removed from the clone; only compose + editors + bundles remain.
+2. **Rootfs 20 G instead of 8 G**, inherited from the clone. No functional
+   impact, ~1 G used.
+3. **15 assertions instead of 66.** DOCX and XLSX are not in the edit list, so
+   their browser fixtures cannot run against this configuration. Format
+   *security* is covered by the routing probe instead, and is the reason the
+   suite was narrowed rather than expanded.
+4. **Snapshot name uses the execution date** (`pre-artcraft-wopi-20261129`).
+5. `run_browser.py` gained `BROWSER_STATIC_DIR` so the suite can run outside the
+   podman image; the default path is unchanged.
+
+### Incidents (both fixed before the campaigns)
+
+1. **502 loop after the first Seahub restart.** `seahub_settings.py` was
+   `root:root 600` while `seahub.service` runs as `User=seafile`, so Seahub could
+   not read its own settings and systemd restarted it in a loop. Fixed with
+   `chown seafile:seafile` + `chmod 640`, `pkill` of the root gunicorn started by
+   hand during diagnosis, then a clean systemd start (pidfile written).
+2. **500 `PermissionError` on the following start.** Ad-hoc Django commands had
+   left root-owned files in `/tmp/seahub_cache`. Fixed with
+   `chown -R seafile:seafile /tmp/seahub_cache`.
+
+Lesson for the next format: run ad-hoc `seahub.sh python-env` commands as
+`seafile`, and always verify the settings file ownership before restarting.
+
+### Post-run hygiene
+
+Synthetic accounts disabled and their libraries deleted, test files under `/tmp`
+removed, and `pct set 116 --onboot 1` so the bridge returns with the host. The
+old ARTCRAFT gateway and its allowlisted repo were **not** touched; for that repo
+ARTCRAFT still wins over WOPI, as expected.
+
+---
+
+**PRODUCTION_CUTOVER: EXECUTED 2026-11-29 (pptx edit only)**  
+**PRODUCTION_APPROVAL: GIVEN (owner, 2026-11-29)**  
 **GPT_FINAL_GATE: PENDING**  
 **UPSTREAM_STATUS: LOCKED**

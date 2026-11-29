@@ -16,12 +16,26 @@ under `docs/reviews/` and `integration/` as evidence.
 | Deployment kit | `deploy/bridge/` |
 | Upstream drafts (unpublished) | `docs/upstream-drafts/` |
 
-## Active status — CE12 fidelity checkpoint, updated 2026-11-27
+## Active status — production cutover done, updated 2026-11-29
 
 Compact validation/continuation entry point: `docs/VALIDATION-STATE.md`.
 
 ONLYOFFICE is retired by owner instruction (`docs/ONLYOFFICE-RETIREMENT-20261108.md`).
 Do not run the historical ONLYOFFICE campaigns below.
+
+**Production cutover ran on 2026-11-29 with explicit owner authorization, for
+PPTX edit only.** The real pve01 homelab now serves PPTX editing through the
+bridge (LXC 116, the validated LXC 115 image) with
+`OFFICE_WEB_APP_FILE_EXTENSION = ()` and
+`OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ('pptx',)`. Production results:
+browser **15/15**, routing probe **10/10** (owner PPTX routed with a token;
+owner DOCX and read-only-recipient PPTX get no route and no token). Rollback
+anchor `pct snapshot 108 pre-artcraft-wopi-20261129`. Evidence:
+`lab/real-seafile/results/2026-11-29-production-cutover/`; runbook, deviations
+and the two fixed restart incidents: `deploy/bridge/CUTOVER-pve01.md`.
+`UPSTREAM_STATUS` stays LOCKED and the GPT gate is still open, so this is a
+scoped rollout, not a final green light. DOCX/XLSX widening is a separate
+authorized change.
 
 The latest isolated rootless Seafile CE 12.0.14 replay passes the standard
 browser workflow **66/66** and the OCR-gated edit/save/new-version/fresh-reopen
@@ -71,8 +85,9 @@ document fidelity.
    `docs/reviews/PROJECT-CLOSURE-20261115/OWNER-SERVER-ACCESS-20261115.md`.
 4. Remaining: broad document-feature fidelity (the corrected probe covers one
    representative synthetic fixture per format), human HTTPS/WebGPU/clipboard/
-   fonts/unload acceptance, production cutover, and authenticated owner-server
-   validation. GPT-6 Sol reviewed the evidence/log repair at `98c6bba` and
+   fonts/unload acceptance, and the GPT final gate. Production cutover is done
+   for PPTX edit (see above); authenticated owner-server validation of the
+   bridge remains open because the supplied owner credentials were rejected. GPT-6 Sol reviewed the evidence/log repair at `98c6bba` and
    returned PROVISIONAL PASS; this was not owner-server WOPI validation or the
    project-wide gate. The comparator correction and the 2026-11-27 replay have
    not received independent GPT review. No converter or LibreOffice product

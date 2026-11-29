@@ -1,0 +1,57 @@
+{
+ "assertion_count": 10,
+ "passed": 10,
+ "failed": 0,
+ "checks": [
+  {
+   "name": "probe_files_uploaded",
+   "ok": true,
+   "detail": "['routing.docx', 'routing.pptx']"
+  },
+  {
+   "name": "share_readonly_accepted",
+   "ok": true,
+   "detail": "status=200 body=success"
+  },
+  {
+   "name": "reader_can_read_shared_repo",
+   "ok": true,
+   "detail": "status=200"
+  },
+  {
+   "name": "owner_pptx_gets_wopi_edit_route",
+   "ok": true,
+   "detail": "[\"https://pve01.tailb64fb1.ts.net:8445/edit/deckcraft?<query>\", \"https://pve01.tailb64fb1.ts.net:8445/editors/deckcraft/index.html?<query>\"]"
+  },
+  {
+   "name": "owner_pptx_page_carries_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "owner_docx_gets_no_wopi_route",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "owner_docx_page_has_no_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_pptx_gets_no_wopi_route",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "reader_pptx_page_has_no_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_pptx_shows_fallback_page",
+   "ok": true,
+   "detail": "routing.pptx | synthetic-wopi-7c9e768f2026-11-29 14:40 |  | Online view is not applicable to this file format |  | Download"
+  }
+ ]
+}

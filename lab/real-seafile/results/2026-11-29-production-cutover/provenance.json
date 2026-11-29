@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-29",
+  "scope": "first production cutover of the ArtCraft WOPI bridge on pve01 (PPTTX only, edit routes only)",
+  "base_commit": "a3b514c898dfad02914546d48909265e4b5efb27",
+  "authorization": "Owner gave explicit go-ahead ('oui vas y') for deploy/bridge/CUTOVER-pve01.md before any production change.",
+  "source_file_sha256": {
+    "run_browser.py": "da5e9584fe0464ac4af9f422d88fc4d429914a7493c0195b1232b2281cb1263c",
+    "editors.production-pptx.json": "c458cbab040f41b57c66e5bd5beccd946445c708ccbe12e7345487737725664e",
+    "routing_probe.py": "c6945abafc6bece3f94196d702d9edebd243c206ac9bdc76602e76851df904bd"
+  },
+  "runner_flag": "BROWSER_ONLY_EDITOR=deckcraft; BROWSER_STATIC_DIR points at the unpacked deckcraft bundle outside the container default",
+  "production": {
+    "host": "pve01 (Proxmox VE 9.2.26)",
+    "seafile_container": "LXC 108, native Seafile 12.0.14 (/opt/seafile/seafile-server-12.0.14)",
+    "seahub_origin": "https://svc-seafile-host.tailb64fb1.ts.net",
+    "bridge_container": "LXC 116 craft-bridge (Debian, unprivileged, 1 vCPU, 1024 MB RAM, 512 MB swap, 20 G rootfs, 192.168.1.116)",
+    "bridge_origin": "https://pve01.tailb64fb1.ts.net:8445",
+    "bridge_image_digest": "sha256:7e3e72d3bc6cb0a843d5553f0f1d40c7d010fd92ec3004d167cb9a49f0767f87",
+    "bridge_image_note": "identical image to the validated isolated deployment (LXC 115): CT 116 was cloned from CT 115 instead of rebuilt",
+    "relay": "pve01 systemd unit artcraft-bridge-relay.service (socat 192.168.1.10:443 -> 100.96.244.20:443, User=nobody + CAP_NET_BIND_SERVICE)",
+    "seahub_settings_sha256": "6b080df121bc25ae48b762b1e5eab0d9b0acfeeeb5bbbf23c91e99e2c4245223",
+    "seahub_settings_mode": "seafile:seafile 640 (3055 bytes)",
+    "rollback_snapshot": "pre-artcraft-wopi-20261129 (pct snapshot 108, 2026-11-29 14:17:28)",
+    "wopi_settings": {
+      "ENABLE_OFFICE_WEB_APP": true,
+      "OFFICE_WEB_APP_BASE_URL": "http://192.168.1.116:8778/wopi/discovery.xml",
+      "OFFICE_WEB_APP_FILE_EXTENSION": [],
+      "ENABLE_OFFICE_WEB_APP_EDIT": true,
+      "OFFICE_WEB_APP_EDIT_FILE_EXTENSION": ["pptx"]
+    },
+    "discovery_sha256_from_seahub_container": "a7e372c000f97bfbe3633d7a9d0c3091e9f2c7d92d215ac806fcc0c34316309f"
+  },
+  "editor_assets": {
+    "deckcraft": "storytold/deckcraft v0.16.0 deckcraft-web-0.16.0.zip sha256:8795d58ab02c30ad25f38525a79ee0e69c40b3d122e223dc04d2703827621f55",
+    "wordcraft": "storytold/wordcraft v0.13.2 (present in CT 116, NOT routed: docx is outside the edit list)",
+    "gridcraft": "storytold/gridcraft v0.14.2 (present in CT 116, NOT routed: xlsx is outside the edit list)"
+  },
+  "ct116_editor_bundle_manifest_sha256": "be35299d541a9d67c7ef722717fdf8eea4c2cb5ebf3381b96179eedb380cb8ec",
+  "ct116_editor_bundle_files": 54,
+  "campaigns": {
+    "standard_browser": {
+      "run": "2026-11-29 production browser suite",
+      "editor": "deckcraft",
+      "assertions": "15/15",
+      "chain": "open from Seafile file list -> edit -> save -> new version attributed to the opener -> same-file readback equals relay bytes -> fresh browser context reopen keeps the edit",
+      "downloads": 0
+    },
+    "routing_probe": {
+      "run": "2026-11-29 production routing probe",
+      "assertions": "10/10",
+      "owner_pptx": "WOPI edit route + token present",
+      "owner_docx": "no WOPI route, no token",
+      "reader_pptx": "no WOPI route, no token, fallback page 'Online view is not applicable to this file format' + Download"
+    }
+  },
+  "browser": {
+    "chromium": "Playwright headless Chromium (SwiftShader software rasterizer; egui-wgpu backend Gl)",
+    "console_log": "browser-console.log retains the full console output, including the software-rasterizer and Permissions-Policy warnings"
+  },
+  "production_touched": true,
+  "incidents": [
+    "First Seahub restart failed with a 502 loop: seahub_settings.py was root:root 600 while seahub.service runs as User=seafile. Fixed with chown seafile:seafile + chmod 640, then a clean systemd start (a manually started root gunicorn had to be killed).",
+    "Second failure was a 500 PermissionError: /tmp/seahub_cache had been filled with root-owned files by ad-hoc Django commands. Fixed with chown -R seafile:seafile /tmp/seahub_cache."
+  ],
+  "accounts": "Two synthetic lab.test accounts (one owner, one read-only share recipient) were created for this run. No password, cookie or access token is retained in this repository, and the accounts and their libraries were removed afterwards.",
+  "cleanup": "Synthetic accounts disabled and their libraries deleted after the run; test files under /tmp on pve01 removed.",
+  "review": {
+    "independent_review": "NOT PERFORMED",
+    "gpt_final_gate": "PENDING"
+  }
+}

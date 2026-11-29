@@ -942,7 +942,7 @@ def main():
     if only_editor and only_editor not in active_editors:
         raise ValueError("requested browser editor is not in the active configuration")
     fixtures = select_browser_fixtures(fixtures, only_editor)
-    STATIC = "/app/lab/real-seafile/static"
+    STATIC = os.environ.get("BROWSER_STATIC_DIR", "/app/lab/real-seafile/static")
     # Editors whose bundle is not in the lab (not built yet) are skipped, not failed.
     for name in list(fixtures):
         if not os.path.isdir(os.path.join(STATIC, fixtures[name][0])):
