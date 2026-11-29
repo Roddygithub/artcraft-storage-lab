@@ -45,6 +45,11 @@ Copy click in a desktop browser is the remaining hardware step.
 `UPSTREAM_STATUS` stays LOCKED and the GPT gate is still open, so this is a
 scoped rollout, not a final green light.
 
+Seafile host platform: the 13.0 arbitration is settled in
+`docs/SEAFILE-13.0-UPGRADE-IMPACT.md` §7 — patch 12.0.14 → 12.0.27 first, then
+migrate to Docker 13.0.30 on a new LXC with its own volume; the binary 12→13 hop
+is rejected. Nothing of it is executed yet.
+
 The latest isolated rootless Seafile CE 12.0.14 replay passes the standard
 browser workflow **66/66** and the OCR-gated edit/save/new-version/fresh-reopen
 chain for DOCX, XLSX and PPTX. The run recorded **67/83** because the fidelity

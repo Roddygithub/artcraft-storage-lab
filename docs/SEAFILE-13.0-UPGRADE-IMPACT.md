@@ -1,9 +1,10 @@
 # Seafile 12.0.14 → 13.0 — impact note
 
-**Status: PROVISIONAL / decision pending.** Written 2026-11-29 from read-only inspection of
-LXC 108 and the upstream 13.0 manual. **No production change was made and none is authorised by
-this document.** This is a scope-and-risk note, not a runbook to execute as-is, and not a green
-light: the GPT gate and the human acceptance steps remain open (`docs/VALIDATION-STATE.md`).
+**Status: DECIDED 2026-11-29 — arbitrations in §7; nothing executed.** The owner asked for the open
+questions to be settled, and they are (D1–D7): patch 12.0 first, target Docker 13.0 on a new host, no
+binary 12→13 hop. This remains a scope-and-risk note, not a runbook to execute as-is, and not a green
+light: **no production change was made for 13.0**, and the GPT gate plus the human acceptance step
+stay open (`docs/VALIDATION-STATE.md`).
 
 Purpose: answer "what does moving the Seafile host to 13.0 cost, and does it endanger the
 zero-patch WOPI bridge?" for the production instance that already runs the Craft bridge.
@@ -51,10 +52,19 @@ Source: <https://manual.seafile.com/13.0/upgrade/upgrade_notes_for_13.0.x/> (rea
 | Elasticsearch | Version unchanged; separate `elasticsearch.yml` (Docker) | **No** — not deployed |
 | WOPI / Office Online | `ENABLE_OFFICE_WEB_APP*`, `OFFICE_WEB_APP_BASE_URL`, `OFFICE_WEB_APP_FILE_EXTENSION`, `OFFICE_WEB_APP_EDIT_FILE_EXTENSION`, `WOPI_ACCESS_TOKEN_EXPIRATION` **unchanged** in the 13.0 manual (<https://manual.seafile.com/13.0/extension/office_web_app/>) | Settings survive, but see §3 |
 
-Also relevant, carried from the 2026-11-24 advisory analysis (re-check before use — the vendor
-download portal was not reachable from the dev host): the 12.0 line's recommended patch level is
-**12.0.27**, Pro maintenance for 12.0 is announced to end at the end of 2026, and the 13.0 line was
-at **13.0.30**. Pin the exact build at execution time; do not hardcode a version in scripts.
+Version landscape, re-checked upstream on 2026-11-29 (`forum.seafile.com` announcement and the
+changelog wiki; the vendor **download** portal was still unreachable from the dev host):
+
+- Security advisory of **2026-11-24** names **12.0.27**, **13.0.30** and sdoc-server 2.0.14 as the
+  fixed builds and asks every install to move to the latest stable
+  (<https://forum.seafile.com/t/security-security-advisory-upgrade-seafile-to-the-latest-stable-version/25351>).
+- The same post states **12.0 Pro is no longer maintained at the end of the year**, i.e. about four
+  weeks after this note.
+- 13.0 binary installs must bump **`pyjwt` to 2.15.**\*** and **`pillow` to 13.0.\*** by hand; the
+  Docker images carry those pins.
+- 14.0 exists as a beta (14.0.10, 2026-11-10) and is not a candidate.
+
+Pin the exact build at execution time and record its sha256; do not hardcode a version in scripts.
 
 ## 3. Impact on the WOPI bridge
 
@@ -113,7 +123,10 @@ Prerequisites to settle **before** any of these:
 4. **Venv hygiene** — decide whether to re-create `/opt/seafile/python-venv` from the 13.0 pin list
    rather than patching a venv that currently holds Django 6.0.7.
 
-## 5. Execution outline (not executed, for sizing only)
+## 5. Execution outline for the binary 12→13 path — **superseded by D2/D3**
+
+Kept as a sizing reference only: D2 rejects this path, D1 replaces it with a 12.0.27 patch, and D3
+replaces the whole install with a Docker host. Nothing below should be executed on LXC 108.
 
 1. Freeze writes; record current `PING`/`/healthz` and the 3-format route probe as the baseline.
 2. `mysqldump` of `ccnet_db`, `seafile_db`, `seahub_db`; tar of `/opt/seafile/conf` and
@@ -142,9 +155,70 @@ rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI 
 - `docker images` / package versions on both LXCs recorded, so the freshness question of
   2026-11-29 has a written answer next time.
 
-## 7. Open questions for the owner
+## 7. Arbitrations (owner asked for the calls, 2026-11-29)
 
-1. Is C (Docker) acceptable as the target, or must the install stay binary?
+Each decision states the call, the evidence behind it, and what would reverse it. D1–D5 are mine to
+make and are settled; D6 is a process rule; D7 is a production change that is *decided* but **not
+executed**.
+
+**D1 — Patch 12.0.14 → 12.0.27 first (option A), before any 13.0 work.**
+The host is 13 patch levels behind on a line that stops being maintained in about four weeks, while a
+2026-11-24 advisory asks for the latest stable. A is the only upgrade that leaves the validated shape
+alone (binary, memcached, `DATABASES` in `seahub_settings.py`, WOPI block untouched), so the
+2026-11-29 production evidence keeps its value, and a within-minor upgrade script does not rewrite
+configuration. Cost: one maintenance window, one light re-check of the 3-format route, and a full
+off-host copy in case the upgrade does not start — a binary 12.0.19→12.0.25 startup failure is
+reported on the vendor forum for one install, so the copy is mandatory, not prudent.
+Rollback stays: DB dump + `conf/` tar + `rsync` of `/srv/seafile/data` staged on PVE 01 root
+(**22 G free**, measured 2026-11-29) — never on the LXC, which has 4.5 G free.
+*Reversed if:* the 12.0.27 Pro package cannot be downloaded (portal unreachable here — NOT VERIFIED).
+In that case go straight to the D3 target rather than stay on 12.0.14.
+
+**D2 — 13.0 stays the target; the binary 12→13 hop (option B) is rejected.**
+Binary deployment is deprecated upstream and "probably no longer supported" in 13.0; the 13.0 binary
+path additionally needs hand-pinned `pyjwt`/`pillow`, and every *new* 13.0 component (notification,
+metadata, thumbnail, SeaDoc server) ships Docker-only. A binary 13 would therefore be a dead end that
+forces a second migration — and a second full WOPI re-validation — within the same year. B buys
+nothing that A does not, at a higher price.
+
+**D3 — Option C, but on a new LXC with its own volume; no Docker inside 108 and no in-place migration.**
+Measured: LXC 108 is a 20 G unprivileged volume with **4.5 G free** and 15 G used; the `pve` volume
+group has **1.89 G free** and the thin pool sits at **75 %**; a 20 G snapshot of 108 already exists. A
+Seafile Docker stack (seafile-pro-mc + sdoc-server + notification + metadata + thumbnail) plus a
+rollback copy cannot fit beside 5.4 G of objects on that volume, and the free space is not there to
+grow it. So the target is a **new LXC with a dedicated 40–60 G volume**: copy the data while 108 stays
+live and read-only (`rsync` of `/srv/seafile/data` + `mysqldump`), then cut over by moving the address
+(or the reverse-proxy target). The bridge is unaffected by construction: Seahub reaches it at
+`http://192.168.1.116:8778/wopi/discovery.xml`, an address of LXC 116 that does not move with Seafile.
+Nothing to buy: one user, free tier is three.
+
+**D4 — Pin the build, do not chase "latest".** 12.0.27 for D1, 13.0.30 for D3, each with its sha256
+recorded in the run's evidence directory. The numbers come from the 2026-11-24 advisory; the packages
+need a free Customer Center account, which is **NOT VERIFIED** from this host.
+
+**D5 — Rebuild the Python venv from the pinned list instead of patching it.** The current venv carries
+Django 6.0.7 and pillow 12.3.0 while Seahub actually loads its bundled Django 4.2.21; 13.0 pins Django
+5.2.*, `pyjwt` 2.15.*, pillow 13.0.*. A fresh venv from the pin list is reproducible, a patched drifting
+one is not. On the Docker target the image owns this, so the decision only binds a binary 13 install —
+which D2 rules out — and is recorded so the question is not re-opened.
+
+**D6 — The human acceptance click is a gate, performed by the owner in a scheduled window.**
+Headless Chromium cannot do it (measured, §3). The runbook therefore stops at that step: no upgrade is
+accepted, and no "done" is reported, until the owner has opened a DOCX from Seahub and clicked
+"Copier" in the detached window on a desktop browser. Budget ~10 minutes of the owner's time inside
+the cutover window; D1 needs it once, D3 once.
+
+**D7 — Re-create a spare admin seat before D1 runs. Decided, not executed.**
+The merge left one account that is both bootstrap admin and only human login. If its password is lost
+or an auth change breaks during the upgrade, no one gets in, and there is no recovery path short of
+SQL. Free tier allows three users, so one empty admin account with credentials in Vaultwarden restores
+the safety margin. Not done here: it needs a password chosen by the owner, and it is a production
+write that was not part of the merge.
+
+### Previously open questions
+
+1. ~~Is C (Docker) acceptable as the target, or must the install stay binary?~~ **Answered: C, on a new
+   host (D3); binary 12→13 rejected (D2).**
 2. ~~Consolidate to a single account?~~ **Answered on 2026-11-29: consolidated.** The owner chose one
    account. The four libraries of `e08f3d95…@auth.local` (personal documents, lab fixtures, an empty
    one) were transferred to `admin@seafile.local` with `transfer_repo(…, is_share=True)`, ownership
@@ -152,5 +226,20 @@ rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI 
    `lab/real-seafile/results/2026-11-29-account-cleanup/REPORT.md`. Remaining consequence: the single
    account is now both the bootstrap admin and the only human login, so its password is a single
    point of failure — a second (empty) admin seat may be wanted again before the upgrade.
-3. Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?
-4. Who performs the human acceptance click after the upgrade?
+3. ~~Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?~~ **Answered:
+   yes, A now (D1), 13.0 as the separate Docker migration (D3).**
+4. ~~Who performs the human acceptance click after the upgrade?~~ **Answered: the owner, and it gates
+   the run (D6).**
+
+### Execution order implied by these decisions
+
+1. D7 — spare admin seat created, credentials in Vaultwarden (needs an owner-chosen password).
+2. D1 — 12.0.27 in a maintenance window, after the off-host copy to PVE 01 and a recorded baseline;
+   D6 click in the same window; CI-style evidence under `lab/real-seafile/results/<date>-seafile-12.0.27/`.
+3. D3 — new LXC + volume, Docker 13.0.30 stack, dry run against the bridge from the new host, then
+   cutover; D6 click again.
+4. Only after both: rewrite §1 of this note with the new measured facts and retire the 12.0 numbers.
+
+Dependencies worth stating: step 2 does not depend on step 3 and should not wait for it, because the
+security gap is open today and 12.0 support ends in about four weeks; step 3 is the only path that
+13.0 keeps supported, and it is a migration, not an upgrade.
