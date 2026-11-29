@@ -2,6 +2,7 @@
 """XLSX fidelity comparator must reject same-count content/style mutations."""
 from io import BytesIO
 from pathlib import Path
+import re
 import sys
 import zipfile
 from xml.etree import ElementTree as ET
@@ -81,4 +82,57 @@ def border(root):
 
 assert_regression(mutate("xl/styles.xml", border), "borders")
 
-print("PASS: intact workbook preserved; 6 XLSX mutations detected")
+
+def ce12_marker(path):
+    with zipfile.ZipFile(path) as archive:
+        text = "".join(archive.read(name).decode("utf-8", "replace")
+                       for name in archive.namelist() if name.endswith(".xml"))
+    match = re.search(r"fidxlsx[0-9a-f]{6}", text)
+    assert match, "the saved workbook must retain the typed marker"
+    return match.group(0)
+
+
+# The 2026-11-27 CE12 save writes the default font (theme 1, minor scheme,
+# family 2) and the automatic border colour (indexed 64) explicitly on every
+# styled cell. Those are not feature changes, and the new marker cell's own
+# default style is part of the intentional edit.
+ce12 = ROOT / "lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/fidelity/xlsx"
+if ce12.exists():
+    saved = (ce12 / "xlsx-after-save.xlsx").read_bytes()
+    ce12_result = fidelity_compare.compare(
+        (ce12 / "xlsx-original.xlsx").read_bytes(), saved, marker=ce12_marker(ce12 / "xlsx-after-save.xlsx"))
+    assert ce12_result["regressions"] == [], ce12_result["verdicts"]
+
+
+def default_font_rewrite(root):
+    for font in root.findall(f"{S}fonts/{S}font"):
+        color = ET.SubElement(font, f"{S}color")
+        color.set("theme", "1")
+        family = ET.SubElement(font, f"{S}family")
+        family.set("val", "2")
+        scheme = ET.SubElement(font, f"{S}scheme")
+        scheme.set("val", "minor")
+
+
+def default_border_rewrite(root):
+    for side in root.findall(f"{S}borders/{S}border/{S}left") + \
+                root.findall(f"{S}borders/{S}border/{S}right") + \
+                root.findall(f"{S}borders/{S}border/{S}top") + \
+                root.findall(f"{S}borders/{S}border/{S}bottom"):
+        color = ET.SubElement(side, f"{S}color")
+        color.set("indexed", "64")
+
+
+rewritten_font = mutate("xl/styles.xml", default_font_rewrite)
+assert fidelity_compare.compare(FIXTURE, rewritten_font)["regressions"] == [], \
+    fidelity_compare.compare(FIXTURE, rewritten_font)["verdicts"]
+rewritten_border = mutate("xl/styles.xml", default_border_rewrite)
+assert fidelity_compare.compare(FIXTURE, rewritten_border)["regressions"] == [], \
+    fidelity_compare.compare(FIXTURE, rewritten_border)["verdicts"]
+assert_regression(mutate("xl/styles.xml", lambda root: root.find(
+    f"{S}fonts/{S}font/{S}sz").set("val", "12")), "fonts")
+assert_regression(mutate("xl/styles.xml", lambda root: ET.SubElement(
+    root.find(f"{S}fonts/{S}font"), f"{S}color").set("rgb", "FFFF0000")), "fonts")
+
+print("PASS: intact workbook preserved; CE12 save and default-style rewrites accepted; "
+      "8 XLSX mutations detected")

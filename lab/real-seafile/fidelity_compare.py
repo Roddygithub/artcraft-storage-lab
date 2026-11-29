@@ -749,22 +749,39 @@ def _paragraph_structure(paragraph: dict) -> dict:
 
 
 def _paragraphs_match(before: list[dict], after: list[dict], marker: str | None = None) -> tuple[bool, int | None]:
-    if len(before) != len(after):
-        return False, None
-    changed = [index for index, (left, right) in enumerate(zip(before, after)) if left != right]
-    if not changed:
-        return True, None
-    if marker is None or len(changed) != 1:
-        return False, None
-    if (sum(p["text"].count(marker) for p in after) != 1
-            or sum(p["text"].count(marker) for p in before) != 0):
-        return False, None
-    index = changed[0]
-    if marker not in after[index]["text"] or marker in before[index]["text"]:
-        return False, None
-    if _paragraph_structure(before[index]) != _paragraph_structure(after[index]):
-        return False, None
-    return True, index
+    if len(before) == len(after):
+        changed = [index for index, (left, right) in enumerate(zip(before, after)) if left != right]
+        if not changed:
+            return True, None
+        if marker is None or len(changed) != 1:
+            return False, None
+        if (sum(p["text"].count(marker) for p in after) != 1
+                or sum(p["text"].count(marker) for p in before) != 0):
+            return False, None
+        index = changed[0]
+        if marker not in after[index]["text"] or marker in before[index]["text"]:
+            return False, None
+        if _paragraph_structure(before[index]) != _paragraph_structure(after[index]):
+            return False, None
+        return True, index
+    # WordCraft (and other editors) can turn the typed edit into its own
+    # paragraph at the insertion point instead of appending it to an existing
+    # paragraph. Accept exactly one such inserted paragraph: removing it must
+    # reproduce the original document byte-for-byte at the feature level, it
+    # must carry the single typed marker, and it may not add a page break.
+    if marker is not None and len(after) == len(before) + 1:
+        inserted = [index for index in range(len(after))
+                    if after[:index] + after[index + 1:] == before]
+        if len(inserted) != 1:
+            return False, None
+        index = inserted[0]
+        if (sum(p["text"].count(marker) for p in after) != 1
+                or sum(p["text"].count(marker) for p in before) != 0):
+            return False, None
+        if marker not in after[index]["text"] or after[index]["breaks"]:
+            return False, None
+        return True, index
+    return False, None
 
 
 def _tables_match(before: list[dict], after: list[dict], marker: str | None = None) -> bool:
@@ -793,6 +810,49 @@ def _feature_status(before, after) -> str:
     if before and not after:
         return "LOST"
     return "ALTERED"
+
+
+def _xlsx_without_defaults(value, kind: str):
+    """Drop OOXML defaults an editor may write out explicitly.
+
+    GridCraft rewrites the default font (`color theme=1`, `scheme=minor`,
+    `family=2`) and the automatic border colour (`indexed=64`) on every
+    styled cell. Those attributes do not change what the document renders,
+    so they are removed on both sides before a style is compared. Any
+    non-default value (another theme, an explicit rgb colour, a different
+    size or font name) is kept and still fails the comparison.
+    """
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        return value
+    tag, attrs, children = value
+    if kind == "font":
+        keep = []
+        for child in children:
+            if not isinstance(child, (list, tuple)) or len(child) < 2:
+                keep.append(list(child) if isinstance(child, tuple) else child)
+                continue
+            child_attrs = dict(child[1])
+            if child[0] == "color" and child_attrs == {"theme": "1"}:
+                continue
+            if child[0] == "family" and child_attrs.get("val") == "2":
+                continue
+            if child[0] == "scheme" and child_attrs.get("val") == "minor":
+                continue
+            keep.append(list(child) if isinstance(child, tuple) else child)
+        return [tag, attrs, keep]
+    if kind == "border":
+        keep_sides = []
+        for side in children:
+            if not isinstance(side, (list, tuple)) or len(side) != 3:
+                keep_sides.append(list(side) if isinstance(side, tuple) else side)
+                continue
+            keep_children = [list(child) if isinstance(child, tuple) else child
+                             for child in side[2]
+                             if not (isinstance(child, (list, tuple)) and child[0] == "color"
+                                     and dict(child[1]) in ({"indexed": "64"}, {"auto": "1"}))]
+            keep_sides.append([side[0], side[1], keep_children])
+        return [tag, attrs, keep_sides]
+    return list(value) if isinstance(value, tuple) else value
 
 
 def _pptx_text_match(before: list[dict], after: list[dict], marker: str | None) -> bool:
@@ -862,25 +922,86 @@ def _pptx_slide_size(value):
     return (attrs.get("cx"), attrs.get("cy"))
 
 
-def _docx_run_projection(features: dict, key: str, allowed: int | None) -> list[dict]:
+def _docx_inserted(allowed: int | None, before: dict, after: dict) -> bool:
+    """True when `allowed` names a paragraph the edit added, not one it changed."""
+    return (allowed is not None
+            and len(after.get("paragraph_data", [])) == len(before.get("paragraph_data", [])) + 1)
+
+
+def _docx_position(index: int, allowed: int | None, inserted: bool) -> int | None:
+    if not inserted:
+        return index
+    if index == allowed:
+        return None
+    return index - 1 if index > allowed else index
+
+
+def _docx_run_projection(features: dict, key: str, allowed: int | None,
+                         inserted: bool = False) -> list[dict]:
     result = []
     for pindex, paragraph in enumerate(features.get("paragraph_data", [])):
+        position = _docx_position(pindex, allowed, inserted)
+        if position is None:
+            continue
         for rindex, run in enumerate(paragraph["runs"]):
             value = run["format"][key]
             if value:
-                result.append({"paragraph": pindex, "run": rindex,
-                               "text": None if pindex == allowed else run["text"], "value": value})
+                result.append({"paragraph": position, "run": rindex,
+                               "text": run["text"] if inserted else
+                               (None if pindex == allowed else run["text"]), "value": value})
     return result
 
 
-def _docx_list_projection(features: dict, allowed: int | None) -> list[dict]:
-    return [{"index": item["index"], "text": None if item["index"] == allowed else item["text"],
-             "numbering": item["numbering"]} for item in features.get("list_data", [])]
+def _docx_list_projection(features: dict, allowed: int | None,
+                          inserted: bool = False) -> list[dict]:
+    result = []
+    for item in features.get("list_data", []):
+        index = _docx_position(item["index"], allowed, inserted)
+        if index is None:
+            continue
+        result.append({"index": index, "numbering": item["numbering"],
+                       "text": item["text"] if inserted else
+                       (None if item["index"] == allowed else item["text"])})
+    return result
 
 
-def _docx_unicode_projection(features: dict, field: str, allowed: int | None) -> list[dict]:
+def _docx_paragraph_projection(features: dict, key: str, allowed: int | None,
+                               inserted: bool = False) -> list:
+    result = []
+    for index, paragraph in enumerate(features.get("paragraph_data", [])):
+        if inserted and index == allowed:
+            continue
+        result.append(paragraph[key])
+    return result
+
+
+def _docx_page_break_projection(features: dict, allowed: int | None,
+                                inserted: bool = False) -> list[dict]:
+    result = []
+    for item in features.get("page_break_data", []):
+        index = _docx_position(item["index"], allowed, inserted)
+        if index is None:
+            continue
+        result.append({"index": index, "breaks": item["breaks"]})
+    return result
+
+
+def _docx_style_index_projection(features: dict, key: str, allowed: int | None,
+                                 inserted: bool = False) -> list[int]:
+    result = []
+    for index in features.get("style_indices", {}).get(key, []):
+        position = _docx_position(index, allowed, inserted)
+        if position is not None:
+            result.append(position)
+    return result
+
+
+def _docx_unicode_projection(features: dict, field: str, allowed: int | None,
+                             inserted: bool = False) -> list[dict]:
     projection = []
     for index, paragraph in enumerate(features.get("paragraph_data", [])):
+        if inserted and index == allowed:
+            continue
         text = "" if index == allowed else paragraph["text"]
         chars = []
         for char in text:
@@ -894,9 +1015,9 @@ def _docx_unicode_projection(features: dict, field: str, allowed: int | None) ->
     return projection
 
 
-def _docx_used_style_projection(features: dict) -> dict:
-    used = {paragraph["style"] for paragraph in features.get("paragraph_data", [])
-            if paragraph["style"]}
+def _docx_used_style_projection(features: dict, skip: int | None = None) -> dict:
+    used = {paragraph["style"] for index, paragraph in enumerate(features.get("paragraph_data", []))
+            if paragraph["style"] and index != skip}
     used.update(run["format"]["style"] for paragraph in features.get("paragraph_data", [])
                 for run in paragraph["runs"] if run["format"]["style"])
     def table_styles(tables):
@@ -947,37 +1068,47 @@ def compare(original: bytes, saved: bytes, marker: str | None = None) -> dict:
     if kind == "docx":
         paragraphs_match, allowed = _paragraphs_match(
             before["paragraph_data"], after["paragraph_data"], marker)
+        inserted = _docx_inserted(allowed, before, after)
         mark("paragraphs", "PRESERVED" if paragraphs_match else _feature_status(
             before["paragraph_data"], after["paragraph_data"]))
-        mark("paragraph_count", "PRESERVED" if before["paragraphs"] == after["paragraphs"] else "ALTERED")
+        expected_count = after["paragraphs"] - (1 if inserted else 0)
+        mark("paragraph_count", "PRESERVED" if before["paragraphs"] == expected_count else "ALTERED")
         effective_marker = marker if allowed is not None else None
         tables_match = _tables_match(before["table_data"], after["table_data"], effective_marker)
         mark("tables", "PRESERVED" if tables_match and before["table_data"] else
              ("NOT_SUPPORTED" if tables_match else _feature_status(before["table_data"], after["table_data"])))
         mark("images", _feature_status(before["image_data"], after["image_data"]))
-        mark("page_breaks", _feature_status(before["page_break_data"], after["page_break_data"]))
-        mark("list_paragraphs", "PRESERVED" if _docx_list_projection(before, allowed) ==
-             _docx_list_projection(after, allowed) and before["list_data"] else
+        # The insertion only exists in the saved document: the original has to
+        # be compared unshifted, otherwise its first paragraph would be skipped.
+        left_allowed = None if inserted else allowed
+        left_breaks = _docx_page_break_projection(before, left_allowed)
+        right_breaks = _docx_page_break_projection(after, allowed, inserted)
+        mark("page_breaks", _feature_status(left_breaks, right_breaks))
+        mark("list_paragraphs", "PRESERVED" if _docx_list_projection(before, left_allowed) ==
+             _docx_list_projection(after, allowed, inserted) and before["list_data"] else
              ("NOT_SUPPORTED" if not before["list_data"] and not after["list_data"] else
               _feature_status(before["list_data"], after["list_data"])))
         for feature, format_key in (("bold_runs", "bold"), ("italic_runs", "italic"),
                                     ("colour_runs", "color")):
-            left = _docx_run_projection(before, format_key, allowed)
-            right = _docx_run_projection(after, format_key, allowed)
+            left = _docx_run_projection(before, format_key, left_allowed)
+            right = _docx_run_projection(after, format_key, allowed, inserted)
             mark(feature, _feature_status(left, right))
         mark("paragraph_styles", _feature_status(
-            [p["style"] for p in before["paragraph_data"]],
-            [p["style"] for p in after["paragraph_data"]]))
-        mark("style_definitions", _feature_status(_docx_used_style_projection(before),
-                                                   _docx_used_style_projection(after)))
+            _docx_paragraph_projection(before, "style", left_allowed),
+            _docx_paragraph_projection(after, "style", allowed, inserted)))
+        mark("style_definitions", _feature_status(
+            _docx_used_style_projection(before),
+            _docx_used_style_projection(after, allowed if inserted else None)))
         for feature, key in (("heading1", "Heading1"), ("title_style", "Title")):
-            mark(feature, _feature_status(before["style_indices"][key], after["style_indices"][key]))
+            mark(feature, _feature_status(
+                _docx_style_index_projection(before, key, left_allowed),
+                _docx_style_index_projection(after, key, allowed, inserted)))
         mark("sectPr", _feature_status(before["section_data"], after["section_data"]))
         mark("header", _feature_status(before["headers"], after["headers"]))
         mark("footer_page_field", _feature_status(before["footers"], after["footers"]))
         for feature in ("accent_text", "cjk_text"):
-            left, right = (_docx_unicode_projection(before, feature, allowed),
-                           _docx_unicode_projection(after, feature, allowed))
+            left, right = (_docx_unicode_projection(before, feature, left_allowed),
+                           _docx_unicode_projection(after, feature, allowed, inserted))
             mark("accents" if feature == "accent_text" else "cjk", _feature_status(left, right))
     elif kind == "xlsx":
         mark("sheet_count",
@@ -1001,14 +1132,24 @@ def compare(original: bytes, saved: bytes, marker: str | None = None) -> dict:
                        if marker in str(value.get("value"))
                        and marker not in str(before_cells.get(key, {}).get("value"))}
         keys = set(before_cells) | set(after_cells)
-        def equal_cell(key, field):
-            return before_cells.get(key, {}).get(field) == after_cells.get(key, {}).get(field)
+        def equal_cell(key, field, normalize=None):
+            # The cell that carries the typed edit is new, so its default
+            # style written by the editor is not a regression.
+            if key in allowed:
+                return True
+            left = before_cells.get(key, {}).get(field)
+            right = after_cells.get(key, {}).get(field)
+            if normalize is not None:
+                left, right = normalize(left), normalize(right)
+            return left == right
         mark("cell_values", "PRESERVED" if all(key in allowed or
              (equal_cell(key, "value") and equal_cell(key, "value_type")) for key in keys) else "ALTERED")
         mark("number_formats", "PRESERVED" if all(equal_cell(key, "number_format") for key in keys) else "ALTERED")
         mark("fills", "PRESERVED" if all(equal_cell(key, "fill") for key in keys) else "ALTERED")
-        mark("borders", "PRESERVED" if all(equal_cell(key, "border") for key in keys) else "ALTERED")
-        mark("fonts", "PRESERVED" if all(equal_cell(key, "font") for key in keys) else "ALTERED")
+        mark("borders", "PRESERVED" if all(equal_cell(
+            key, "border", lambda value: _xlsx_without_defaults(value, "border")) for key in keys) else "ALTERED")
+        mark("fonts", "PRESERVED" if all(equal_cell(
+            key, "font", lambda value: _xlsx_without_defaults(value, "font")) for key in keys) else "ALTERED")
         mark("charts", "NOT_SUPPORTED")  # no fixture chart; no editor chart claim
     else:
         before_slides, after_slides = before["slide_data"], after["slide_data"]

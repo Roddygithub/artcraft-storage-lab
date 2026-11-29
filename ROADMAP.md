@@ -25,12 +25,17 @@ Do not run the historical ONLYOFFICE campaigns below.
 
 The latest isolated rootless Seafile CE 12.0.14 replay passes the standard
 browser workflow **66/66** and the OCR-gated edit/save/new-version/fresh-reopen
-chain for DOCX, XLSX and PPTX. Its semantic feature probe reports **67/83**:
-12 DOCX and 4 XLSX feature checks are `ALTERED`, PPTX is 10/10 preserved, and
-XLSX charts are `NOT_SUPPORTED`. The strict fidelity command exits nonzero to
-retain those differences. This proves the bounded synthetic save/reopen path;
-it does not establish broad document fidelity. Reproducible code and evidence:
-`lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/`.
+chain for DOCX, XLSX and PPTX. The run recorded **67/83** because the fidelity
+comparator counted two comparison defects as feature loss: WordCraft saved the
+typed marker as a new first paragraph (shifting every following paragraph) and
+GridCraft rewrote default font/border attributes plus the new cell's default
+style. A corrected offline re-comparison of the retained bytes finds no
+regressions: DOCX 18/18, XLSX 12/12 plus `NOT_SUPPORTED` charts, PPTX 10/10,
+i.e. **83/83 accepted checks**. The 2026-11-27 evidence keeps its recorded
+verdict; the correction is
+`lab/real-seafile/results/2026-11-29-fidelity-comparator-correction/`. This
+proves the bounded synthetic save/reopen path; it does not establish broad
+document fidelity.
 
 1. Automated isolated candidate: 22/22 offline command groups PASS at
    `0d9ca0cbc0ae70640056c61a8347a30d0f7e82e7` (includes the five evidence
@@ -64,12 +69,14 @@ it does not establish broad document fidelity. Reproducible code and evidence:
    corrected and reviewed at `230a47c`; live WOPI behavior remains NOT VERIFIED.
    See
    `docs/reviews/PROJECT-CLOSURE-20261115/OWNER-SERVER-ACCESS-20261115.md`.
-4. Remaining: broad document-feature fidelity, human HTTPS/WebGPU/clipboard/
-   fonts/unload acceptance, and authenticated owner-server validation. GPT-6
-   Sol reviewed the evidence/log repair at `98c6bba` and returned PROVISIONAL
-   PASS; this was not owner-server WOPI validation or the project-wide gate.
-   The new fidelity replay has not received independent GPT review. No
-   converter or LibreOffice product path is planned.
+4. Remaining: broad document-feature fidelity (the corrected probe covers one
+   representative synthetic fixture per format), human HTTPS/WebGPU/clipboard/
+   fonts/unload acceptance, production cutover, and authenticated owner-server
+   validation. GPT-6 Sol reviewed the evidence/log repair at `98c6bba` and
+   returned PROVISIONAL PASS; this was not owner-server WOPI validation or the
+   project-wide gate. The comparator correction and the 2026-11-27 replay have
+   not received independent GPT review. No converter or LibreOffice product
+   path is planned.
 
 ## Historical next steps (superseded where they require ONLYOFFICE)
 

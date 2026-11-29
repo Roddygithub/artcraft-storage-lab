@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -81,6 +82,70 @@ class DocxFidelityMutationTests(unittest.TestCase):
         marker = json.loads(probe_path.read_text(encoding="utf-8"))["cases"]["docx"]["marker"]
         result = fidelity_compare.compare(FIXTURE, saved_path.read_bytes(), marker=marker)
         self.assertEqual(result["regressions"], [], result["verdicts"])
+
+    def test_real_ce12_wordcraft_save_inserts_the_edit_as_a_paragraph(self):
+        """The 2026-11-27 save moved every following paragraph by one index.
+
+        WordCraft materialised the typed marker as its own title paragraph.
+        The comparator must align that insertion instead of reporting the
+        unchanged bold/italic/accent/CJK content as altered.
+        """
+        run = ROOT / "lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/fidelity/docx"
+        saved = (run / "docx-after-save.docx").read_bytes()
+        with zipfile.ZipFile(BytesIO(saved)) as archive:
+            xml = "".join(archive.read(name).decode("utf-8", "replace")
+                          for name in archive.namelist() if name.endswith(".xml"))
+        marker = re.search(r"fiddocx[0-9a-f]{6}", xml)
+        self.assertIsNotNone(marker)
+        result = fidelity_compare.compare(
+            (run / "docx-original.docx").read_bytes(), saved, marker=marker.group(0))
+        self.assertEqual(result["regressions"], [], result["verdicts"])
+        self.assertEqual(result["verdicts"]["paragraphs"], "PRESERVED")
+        self.assertEqual(result["verdicts"]["paragraph_count"], "PRESERVED")
+        self.assertEqual(result["verdicts"]["title_style"], "PRESERVED")
+
+    def test_marker_inserted_as_a_new_paragraph_is_allowed(self):
+        marker = "intentional-inserted-edit"
+
+        def insert(root):
+            body = root.find(f"{W}body")
+            paragraph = ET.Element(f"{W}p")
+            properties = ET.SubElement(paragraph, f"{W}pPr")
+            style = ET.SubElement(properties, f"{W}pStyle")
+            style.set(W + "val", "Title")
+            run = ET.SubElement(paragraph, f"{W}r")
+            text = ET.SubElement(run, f"{W}t")
+            text.text = marker
+            body.insert(0, paragraph)
+
+        inserted = xml_change("word/document.xml", insert)
+        result = fidelity_compare.compare(FIXTURE, inserted, marker)
+        self.assertEqual(result["regressions"], [], result["verdicts"])
+        self.assertEqual(result["verdicts"]["paragraph_count"], "PRESERVED")
+
+        def unrelated(root):
+            insert(root)
+            root.find(f".//{W}color[@{W}val='C00000']").set(W + "val", "0000FF")
+        result = fidelity_compare.compare(FIXTURE, xml_change("word/document.xml", unrelated), marker)
+        self.assertIn("colour_runs", result["regressions"])
+        self.assertIn("paragraphs", result["regressions"])
+
+    def test_inserted_edit_paragraph_may_not_add_a_page_break(self):
+        marker = "intentional-paged-edit"
+
+        def insert(root):
+            body = root.find(f"{W}body")
+            paragraph = ET.Element(f"{W}p")
+            run = ET.SubElement(paragraph, f"{W}r")
+            br = ET.SubElement(run, f"{W}br")
+            br.set(W + "type", "page")
+            text = ET.SubElement(run, f"{W}t")
+            text.text = marker
+            body.insert(0, paragraph)
+
+        result = fidelity_compare.compare(FIXTURE, xml_change("word/document.xml", insert), marker)
+        self.assertIn("paragraphs", result["regressions"])
+        self.assertIn("page_breaks", result["regressions"])
 
     def test_table_cell_content_change_is_detected(self):
         body = xml_change("word/document.xml", lambda root:

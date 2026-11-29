@@ -11,12 +11,17 @@ is present in saved package XML, a new Seafile version was created, a fresh
 authenticated editor received byte-identical saved bytes through `/relay/file`,
 OCR saw the marker after reopen, and post-reopen API bytes were unchanged.
 
-Semantic fidelity reported **67/83 checks passed; 16 feature checks were
-ALTERED** (12 DOCX, 4 XLSX; PPTX 10/10 PRESERVED). XLSX charts were
-`NOT_SUPPORTED`. These are recorded feature losses, so the strict fidelity
-command exits nonzero even though the open/edit/save/version/reopen gates
-passed. This is bounded synthetic-fixture coverage, not broad arbitrary-file
-fidelity. Evidence and reproduction instructions:
+The run recorded **67/83**, with 16 feature checks `ALTERED` (12 DOCX, 4
+XLSX). That was a comparator defect, not feature loss: WordCraft saved the
+typed marker as a new first paragraph (shifting every following paragraph) and
+GridCraft rewrote default font/border attributes plus the new cell's default
+style. The corrected offline re-comparison of the retained bytes finds **no
+regressions**: DOCX 18/18, XLSX 12/12 plus `NOT_SUPPORTED` charts, PPTX 10/10,
+i.e. **83/83 accepted checks**. The 2026-11-27 evidence keeps its recorded
+verdict. Correction and reproduction:
+[`2026-11-29-fidelity-comparator-correction`](../lab/real-seafile/results/2026-11-29-fidelity-comparator-correction/).
+This is bounded synthetic-fixture coverage, not broad arbitrary-file fidelity.
+The runtime evidence and reproduction instructions for the replay are in
 [`2026-11-27-ce12-fidelity-probe`](../lab/real-seafile/results/2026-11-27-ce12-fidelity-probe/).
 
 The stack used synthetic data only and was removed by its project-scoped
@@ -139,7 +144,7 @@ prove full pagination or font fidelity.
 3. **Clipboard copy editor→OS** — **FAIL, cause proven 2026-11-18**: WordCraft's copy path uses the async Clipboard API and the frame chain denies `clipboard-write` by Permissions Policy. The blocking delegation is **Seahub's own WOPI iframe** (`frontend/src/view-file-collabora-online.js`, no `allow` attribute); a plain `allow` is insufficient because that iframe is form-POST-targeted with no `src`, so the `'src'` allowlist resolves to the wrong origin. Paste is unaffected (it uses the synchronous `paste` event) and persists correctly. Fixing copy requires a Seahub front-end patch (forbidden by the project's no-patch rule) or same-origin bridge hosting (a security regression).
 4. **Read-only share propagation** — Superseded by the 2026-11-18 routing probe: with `OFFICE_WEB_APP_FILE_EXTENSION = ()` a real read-only share recipient gets no WOPI route/token and a clean fallback page (8/8). The earlier "CE 12.0.14 limitation" attribution is withdrawn. Broad read-only *viewing* of every format is still NOT VERIFIED.
 5. **Read-only viewer routes** — Not enabled; WOPI `can_edit` host boundary means view routes unsafe for untrusted viewers without host patch. The edit-only configuration (`OFFICE_WEB_APP_FILE_EXTENSION = ()`) is the verified mitigation.
-6. **Document fidelity** — Bounded result only: DOCX 15/15, XLSX 9/9, PPTX 6/6 features PRESERVED on one representative fixture per format, with the typed edit present in every saved file. Broad arbitrary-document fidelity (tracked changes, comments, charts, animations, multi-sheet complexity) remains NOT VERIFIED.
+6. **Document fidelity** — Bounded result only: the corrected comparison of the 2026-11-27 CE12 save preserves DOCX 18/18, XLSX 12/12 (charts `NOT_SUPPORTED`, never claimed) and PPTX 10/10 features on one representative fixture per format, with the typed edit present in every saved file. Broad arbitrary-document fidelity (tracked changes, comments, charts, animations, multi-sheet complexity) remains NOT VERIFIED. Evidence: `../lab/real-seafile/results/2026-11-29-fidelity-comparator-correction/`.
 
 ## Next steps
 

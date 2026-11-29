@@ -1,0 +1,1036 @@
+{
+ "kind": "pptx",
+ "verdicts": {
+  "slide_count": "PRESERVED",
+  "slide_order": "PRESERVED",
+  "slide_structure": "PRESERVED",
+  "shapes": "PRESERVED",
+  "shape_count": "PRESERVED",
+  "slide_dimensions": "PRESERVED",
+  "geometry": "PRESERVED",
+  "texts": "PRESERVED",
+  "images": "PRESERVED",
+  "fills": "PRESERVED"
+ },
+ "counts": {
+  "PRESERVED": 10
+ },
+ "before": {
+  "kind": "pptx",
+  "parts": [
+   "[Content_Types].xml",
+   "_rels/.rels",
+   "ppt/_rels/presentation.xml.rels",
+   "ppt/media/image1.png",
+   "ppt/presentation.xml",
+   "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+   "ppt/slideLayouts/slideLayout1.xml",
+   "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+   "ppt/slideMasters/slideMaster1.xml",
+   "ppt/slides/_rels/slide1.xml.rels",
+   "ppt/slides/_rels/slide2.xml.rels",
+   "ppt/slides/_rels/slide3.xml.rels",
+   "ppt/slides/slide1.xml",
+   "ppt/slides/slide2.xml",
+   "ppt/slides/slide3.xml",
+   "ppt/theme/theme1.xml"
+  ],
+  "part_count": 16,
+  "errors": [],
+  "slide_ids": 3,
+  "slide_parts": 3,
+  "slide_order": [
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Title"
+      }
+     ]
+    ],
+    "error": null
+   },
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Heading"
+      }
+     ],
+     [
+      "sp",
+      {
+       "id": "3",
+       "name": "Body"
+      }
+     ],
+     [
+      "pic",
+      {
+       "id": "4",
+       "name": "Picture 1"
+      }
+     ]
+    ],
+    "error": null
+   },
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Precise"
+      }
+     ]
+    ],
+    "error": null
+   }
+  ],
+  "slide_structure": [
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   },
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   },
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   }
+  ],
+  "presentation_size": {
+   "tag": "sldSz",
+   "attrs": [
+    [
+     "cx",
+     "9144000"
+    ],
+    [
+     "cy",
+     "5143500"
+    ],
+    [
+     "type",
+     "screen16x9"
+    ]
+   ],
+   "text": "",
+   "children": []
+  },
+  "slide_data": [
+   {
+    "target": "ppt/slides/slide1.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Title"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 914400,
+        "y": 1885950
+       },
+       "size": {
+        "x": 7315200,
+        "y": 1371600
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": {
+        "tag": "solidFill",
+        "attrs": [],
+        "text": "",
+        "children": [
+         {
+          "tag": "srgbClr",
+          "attrs": [
+           [
+            "val",
+            "F2F6FF"
+           ]
+          ],
+          "text": "",
+          "children": []
+         }
+        ]
+       },
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "ArtCraft fidelity deck"
+      ],
+      "image": null
+     }
+    ]
+   },
+   {
+    "target": "ppt/slides/slide2.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Heading"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 609600,
+        "y": 457200
+       },
+       "size": {
+        "x": 4572000,
+        "y": 685800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": {
+        "tag": "solidFill",
+        "attrs": [],
+        "text": "",
+        "children": [
+         {
+          "tag": "srgbClr",
+          "attrs": [
+           [
+            "val",
+            "D9EAF7"
+           ]
+          ],
+          "text": "",
+          "children": []
+         }
+        ]
+       },
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Second slide heading"
+      ],
+      "image": null
+     },
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "3",
+       "name": "Body"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 609600,
+        "y": 1371600
+       },
+       "size": {
+        "x": 4572000,
+        "y": 1828800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Body text on slide two, with a rectangle shape."
+      ],
+      "image": null
+     },
+     {
+      "kind": "pic",
+      "identity": {
+       "id": "4",
+       "name": "Picture 1"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 5486400,
+        "y": 1371600
+       },
+       "size": {
+        "x": 1828800,
+        "y": 1828800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [],
+      "image": {
+       "relationship_type": "image",
+       "sha256": "f1d4a8ebb214a57b5bd2096be1b7ab6202326bc7ff58f961a30f503153d0ad23"
+      }
+     }
+    ]
+   },
+   {
+    "target": "ppt/slides/slide3.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Precise"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 1234440,
+        "y": 987552
+       },
+       "size": {
+        "x": 6400800,
+        "y": 1371600
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Precisely positioned text"
+      ],
+      "image": null
+     }
+    ]
+   }
+  ],
+  "media_parts": [
+   "ppt/media/image1.png"
+  ],
+  "shape_count": 5,
+  "image_data": [
+   {
+    "slide": 1,
+    "identity": {
+     "id": "4",
+     "name": "Picture 1"
+    },
+    "image": {
+     "relationship_type": "image",
+     "sha256": "f1d4a8ebb214a57b5bd2096be1b7ab6202326bc7ff58f961a30f503153d0ad23"
+    }
+   }
+  ],
+  "fill_data": [
+   {
+    "slide": 0,
+    "identity": {
+     "id": "2",
+     "name": "Title"
+    },
+    "fill": {
+     "tag": "solidFill",
+     "attrs": [],
+     "text": "",
+     "children": [
+      {
+       "tag": "srgbClr",
+       "attrs": [
+        [
+         "val",
+         "F2F6FF"
+        ]
+       ],
+       "text": "",
+       "children": []
+      }
+     ]
+    }
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "2",
+     "name": "Heading"
+    },
+    "fill": {
+     "tag": "solidFill",
+     "attrs": [],
+     "text": "",
+     "children": [
+      {
+       "tag": "srgbClr",
+       "attrs": [
+        [
+         "val",
+         "D9EAF7"
+        ]
+       ],
+       "text": "",
+       "children": []
+      }
+     ]
+    }
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "3",
+     "name": "Body"
+    },
+    "fill": null
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "4",
+     "name": "Picture 1"
+    },
+    "fill": null
+   },
+   {
+    "slide": 2,
+    "identity": {
+     "id": "2",
+     "name": "Precise"
+    },
+    "fill": null
+   }
+  ]
+ },
+ "after": {
+  "kind": "pptx",
+  "parts": [
+   "[Content_Types].xml",
+   "_rels/.rels",
+   "docProps/app.xml",
+   "docProps/core.xml",
+   "ppt/_rels/presentation.xml.rels",
+   "ppt/media/image1.png",
+   "ppt/presProps.xml",
+   "ppt/presentation.xml",
+   "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+   "ppt/slideLayouts/slideLayout1.xml",
+   "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+   "ppt/slideMasters/slideMaster1.xml",
+   "ppt/slides/_rels/slide1.xml.rels",
+   "ppt/slides/_rels/slide2.xml.rels",
+   "ppt/slides/_rels/slide3.xml.rels",
+   "ppt/slides/slide1.xml",
+   "ppt/slides/slide2.xml",
+   "ppt/slides/slide3.xml",
+   "ppt/tableStyles.xml",
+   "ppt/theme/theme1.xml",
+   "ppt/viewProps.xml"
+  ],
+  "part_count": 21,
+  "errors": [],
+  "slide_ids": 3,
+  "slide_parts": 3,
+  "slide_order": [
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Title"
+      }
+     ]
+    ],
+    "error": null
+   },
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Heading"
+      }
+     ],
+     [
+      "sp",
+      {
+       "id": "3",
+       "name": "Body"
+      }
+     ],
+     [
+      "pic",
+      {
+       "id": "4",
+       "name": "Picture 1"
+      }
+     ]
+    ],
+    "error": null
+   },
+   {
+    "name": null,
+    "shapes": [
+     [
+      "sp",
+      {
+       "id": "2",
+       "name": "Precise"
+      }
+     ]
+    ],
+    "error": null
+   }
+  ],
+  "slide_structure": [
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   },
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   },
+   {
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "error": null
+   }
+  ],
+  "presentation_size": {
+   "tag": "sldSz",
+   "attrs": [
+    [
+     "cx",
+     "9144000"
+    ],
+    [
+     "cy",
+     "5143500"
+    ]
+   ],
+   "text": "",
+   "children": []
+  },
+  "slide_data": [
+   {
+    "target": "ppt/slides/slide1.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Title"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 914400,
+        "y": 1885950
+       },
+       "size": {
+        "x": 7315200,
+        "y": 1371600
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": {
+        "tag": "solidFill",
+        "attrs": [],
+        "text": "",
+        "children": [
+         {
+          "tag": "srgbClr",
+          "attrs": [
+           [
+            "val",
+            "F2F6FF"
+           ]
+          ],
+          "text": "",
+          "children": []
+         }
+        ]
+       },
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "ArtCraft fidelity deckfidpptxbda947"
+      ],
+      "image": null
+     }
+    ]
+   },
+   {
+    "target": "ppt/slides/slide2.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Heading"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 609600,
+        "y": 457200
+       },
+       "size": {
+        "x": 4572000,
+        "y": 685800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": {
+        "tag": "solidFill",
+        "attrs": [],
+        "text": "",
+        "children": [
+         {
+          "tag": "srgbClr",
+          "attrs": [
+           [
+            "val",
+            "D9EAF7"
+           ]
+          ],
+          "text": "",
+          "children": []
+         }
+        ]
+       },
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Second slide heading"
+      ],
+      "image": null
+     },
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "3",
+       "name": "Body"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 609600,
+        "y": 1371600
+       },
+       "size": {
+        "x": 4572000,
+        "y": 1828800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Body text on slide two, with a rectangle shape."
+      ],
+      "image": null
+     },
+     {
+      "kind": "pic",
+      "identity": {
+       "id": "4",
+       "name": "Picture 1"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 5486400,
+        "y": 1371600
+       },
+       "size": {
+        "x": 1828800,
+        "y": 1828800
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [],
+      "image": {
+       "relationship_type": "image",
+       "sha256": "f1d4a8ebb214a57b5bd2096be1b7ab6202326bc7ff58f961a30f503153d0ad23"
+      }
+     }
+    ]
+   },
+   {
+    "target": "ppt/slides/slide3.xml",
+    "name": null,
+    "show_master_shapes": "1",
+    "visible": true,
+    "shapes": [
+     {
+      "kind": "sp",
+      "identity": {
+       "id": "2",
+       "name": "Precise"
+      },
+      "group_path": [],
+      "geometry": {
+       "position": {
+        "x": 1234440,
+        "y": 987552
+       },
+       "size": {
+        "x": 6400800,
+        "y": 1371600
+       },
+       "rotation": 0,
+       "flip_h": false,
+       "flip_v": false
+      },
+      "properties": {
+       "fill": null,
+       "line": null,
+       "geometry": {
+        "tag": "prstGeom",
+        "attrs": [
+         [
+          "prst",
+          "rect"
+         ]
+        ],
+        "text": "",
+        "children": [
+         {
+          "tag": "avLst",
+          "attrs": [],
+          "text": "",
+          "children": []
+         }
+        ]
+       }
+      },
+      "text": [
+       "Precisely positioned text"
+      ],
+      "image": null
+     }
+    ]
+   }
+  ],
+  "media_parts": [
+   "ppt/media/image1.png"
+  ],
+  "shape_count": 5,
+  "image_data": [
+   {
+    "slide": 1,
+    "identity": {
+     "id": "4",
+     "name": "Picture 1"
+    },
+    "image": {
+     "relationship_type": "image",
+     "sha256": "f1d4a8ebb214a57b5bd2096be1b7ab6202326bc7ff58f961a30f503153d0ad23"
+    }
+   }
+  ],
+  "fill_data": [
+   {
+    "slide": 0,
+    "identity": {
+     "id": "2",
+     "name": "Title"
+    },
+    "fill": {
+     "tag": "solidFill",
+     "attrs": [],
+     "text": "",
+     "children": [
+      {
+       "tag": "srgbClr",
+       "attrs": [
+        [
+         "val",
+         "F2F6FF"
+        ]
+       ],
+       "text": "",
+       "children": []
+      }
+     ]
+    }
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "2",
+     "name": "Heading"
+    },
+    "fill": {
+     "tag": "solidFill",
+     "attrs": [],
+     "text": "",
+     "children": [
+      {
+       "tag": "srgbClr",
+       "attrs": [
+        [
+         "val",
+         "D9EAF7"
+        ]
+       ],
+       "text": "",
+       "children": []
+      }
+     ]
+    }
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "3",
+     "name": "Body"
+    },
+    "fill": null
+   },
+   {
+    "slide": 1,
+    "identity": {
+     "id": "4",
+     "name": "Picture 1"
+    },
+    "fill": null
+   },
+   {
+    "slide": 2,
+    "identity": {
+     "id": "2",
+     "name": "Precise"
+    },
+    "fill": null
+   }
+  ]
+ },
+ "regressions": []
+}

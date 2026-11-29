@@ -411,3 +411,42 @@ are that the original free-review transcripts are not retained and legacy
 save-back for imported formats is untested; both remain disclosed limits.
 This does not close the project GPT gate or human acceptance. INCOMPLETE;
 upstream LOCKED.
+
+## Fidelity comparator correction — 2026-11-29
+
+The 2026-11-27 CE12 replay recorded **67/83** and 16 `ALTERED` feature checks.
+Those verdicts were produced by two comparator defects rather than by editor
+feature loss:
+
+* WordCraft saved the typed marker as a **new first paragraph** with the Title
+  style, so the positional comparison shifted every following paragraph and
+  reported paragraphs, page break, lists, bold, italic, colour, styles, accents
+  and CJK as altered. Removing that one paragraph reproduces the original
+  paragraph list exactly.
+* GridCraft rewrote the default font (`color theme=1`, `scheme=minor`,
+  `family=2`) and the automatic border colour (`indexed=64`) on styled cells,
+  and gave the new marker cell its own default style. None of those change the
+  rendered workbook.
+
+The comparator now accepts exactly one inserted paragraph only when removing it
+reproduces the original list, it carries the single typed marker and it adds no
+page break; paragraph count, page-break/style/list indices, runs and used
+styles are shifted accordingly. XLSX comparisons exclude the marker cell and
+normalise only the named default attributes; any non-default value still fails.
+Regression tests cover the retained CE12 DOCX/XLSX saves, the synthetic
+inserted paragraph, a rejected page-break insertion, an unrelated change next
+to an insertion, accepted default-style rewrites and rejected font/border
+changes.
+
+An offline re-comparison of the **same committed bytes** (no lab or browser
+re-run) now reports DOCX **18/18**, XLSX **12/12** (+ `NOT_SUPPORTED` charts)
+and PPTX **10/10**, with no regressions: **83/83 accepted checks** once the 42
+runtime checks that already passed are included. The strict probe would exit 0
+on this fixture set. The 2026-11-27 directory keeps its recorded 67/83 verdict
+and its verifier; the correction lives in
+`lab/real-seafile/results/2026-11-29-fidelity-comparator-correction/` and is
+reproducible with `recompare.py` plus `SHA256SUMS`.
+
+This is bounded synthetic-fixture coverage. Broad arbitrary-document fidelity,
+production cutover, human HTTPS/hardware acceptance, an independent review and
+the project GPT gate remain open; upstream stays LOCKED.
