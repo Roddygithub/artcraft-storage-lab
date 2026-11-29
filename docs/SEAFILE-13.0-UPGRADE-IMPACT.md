@@ -15,7 +15,7 @@ zero-patch WOPI bridge?" for the production instance that already runs the Craft
 | OS | Debian GNU/Linux 13 (trixie) | `/etc/os-release` |
 | Seafile | Pro **12.0.14** (2025-05-29), binary package | `/opt/seafile/seafile-server-12.0.14` + `pro-data/`; Pro modules present (`pro/`, `institutions`, `organizations`, `role_permissions`) |
 | Licence | **none installed** — no `seafile-license*` file anywhere under `/opt/seafile` | `find /opt/seafile -iname '*licen*'` (only Python package licences) |
-| Accounts | **1** (`auth_user`), 4 stale rows in `ccnet_db.EmailUser` | `select count(*)`, `select id,is_active` |
+| Accounts | **4** in `ccnet_db.EmailUser`, all `is_staff=1` / `is_active=1`. Seahub authenticates against **ccnet**, not `auth_user` (`seahub/base/accounts.py` → `ccnet_api.get_emailuser`), so all four can still log in, with admin rights. Three are script-created `…@auth.local` accounts from 2026-07-28; `seahub_db.auth_user` holds a single row and is **not** the login source of truth | `select`, `grep -n AuthBackend -A30`, `sed -n '791,819p'` |
 | Python | venv `/opt/seafile/python-venv`, CPython **3.13.5** | `python-venv/bin/python -V` |
 | Django actually used by Seahub | **4.2.21**, bundled in `seafile-server-latest/seahub/thirdpart` | `thirdpart/django/__init__.py` |
 | Django in venv | **6.0.7** (drift; not the one Seahub loads) | `pip list` |
@@ -28,7 +28,7 @@ zero-patch WOPI bridge?" for the production instance that already runs the Craft
 | `conf/seafile.conf` | sections `[fileserver]`, `[database]` | `grep -n '^\['` |
 | Old file tags | `seahub_db.tags_filetag` → **0 rows** | `select count(*)` |
 | Disk | 20 G total, **4.6 G free (76 % used)** | `df -h /` |
-| Data footprint | `/opt/seafile` 685 MB, DB 229 MB | `du -sh` |
+| Data footprint | **6.1 G** resolved, of which **5.4 G** of object storage; DB 229 MB. `/opt/seafile/seafile-data` is a **symlink to `/srv/seafile/data`**, so a plain `du -sh /opt/seafile` reports 685 MB and understates it | `ls -ld`, `readlink -f`, `du -shL` |
 
 Consequence: this is a **binary Pro install on Debian 13, with memcached and no Docker** — the
 configuration shape 13.0 targets least (13.0 is written around Docker and `.env`), and the exact
@@ -90,18 +90,21 @@ Prerequisites to settle **before** any of these:
 
 1. **Licence — nothing to buy at this size, and no licence change is implied by 13.0.** Seafile PE
    runs without a paid licence for **up to three users**
-   (<https://manual.seafile.com/13.0/setup_binary/installation/>), and this host has **one**
-   account and **no** licence file installed: it is already in the free tier. 13.0 Pro inherits
-   that. Two consequences to keep in mind:
+   (<https://manual.seafile.com/13.0/setup_binary/installation/>), and this host has **no**
+   licence file installed: it already runs in that free tier, and 13.0 Pro inherits it. **Four accounts are currently registered** (three are the 2026-07-28 `@auth.local` test
+   accounts, still able to log in as admins), so the install nominally sits one account above the
+   free tier. Reducing to the single account the owner intends to keep makes the free tier
+   unambiguous — and removes three admin logins nobody tracks. Two consequences to keep in mind:
    - WOPI is a **Pro-only** feature (“Office Online Server Integration (Pro)”,
      <https://manual.seafile.com/13.0/extension/office_web_app/>). Moving to Community Edition to
      avoid licensing would remove the feature the bridge depends on — CE is not a fallback here.
    - The only event that creates a paid obligation is exceeding three accounts.
    The package download needs a **free** Customer Center account (not verified from here: the
    portal was unreachable from the dev host).
-2. **Disk** — 4.6 G free on a 20 G thin-backed volume. A 13.0 Pro package plus a rollback copy of
-   `/opt/seafile` (685 MB) and the DB dump (229 MB) fits, but with little margin; no new LXC
-   snapshot (thin pool ~75 %), so use file-level backups taken off-LXC.
+2. **Disk** — 4.6 G free on a 20 G volume, but the data is **5.4 G** (not 685 MB: `seafile-data`
+   is a symlink to `/srv/seafile/data`). A rollback copy therefore **cannot be made on the LXC**;
+   the backup has to land on PVE 01 or elsewhere before the upgrade starts. No new LXC snapshot
+   either (thin pool ~75 %).
 3. **`conf/.env` ownership** — currently holds 3 keys; 13.0 needs the DB block and cache block
    added, which means the DB password leaves `seahub_settings.py` and lands in `.env`. Handle it
    without printing values, and keep the file mode tight (`600`, `seafile:seafile`).
@@ -112,7 +115,7 @@ Prerequisites to settle **before** any of these:
 
 1. Freeze writes; record current `PING`/`/healthz` and the 3-format route probe as the baseline.
 2. `mysqldump` of `ccnet_db`, `seafile_db`, `seahub_db`; tar of `/opt/seafile/conf` and
-   `/opt/seafile/seafile-data`; copy both off the LXC. Keep the existing
+   `/srv/seafile/data` (5.4 G — off-host, the LXC has no room); copy both off the LXC. Keep the existing
    `seahub_settings.py.pre-docx-xlsx-20261129` and `.pre-artcraft-wopi-20261129`.
 3. `./seahub.sh stop && ./seafile.sh stop`.
 4. Unpack `seafile-pro-server-13.0.x`, run `upgrade/upgrade_12.0_13.0.sh` (this mutates the DB;
@@ -140,7 +143,9 @@ rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI 
 ## 7. Open questions for the owner
 
 1. Is C (Docker) acceptable as the target, or must the install stay binary?
-2. Is the instance meant to stay at three accounts or fewer (free Pro tier), or should we budget
-   for a paid licence because more users are coming?
+2. Confirm removing the three 2026-07-28 test accounts (the owner intends to keep a single
+   account), so the install stays inside the free three-seat tier and drops three untracked admin
+   logins. Owner has not yet authorised the deletion. The `e08f3d…` account owns four libraries, so
+   deletion needs an export/transfer decision first.
 3. Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?
 4. Who performs the human acceptance click after the upgrade?
