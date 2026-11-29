@@ -1,6 +1,6 @@
 {
   "date": "2026-11-29",
-  "scope": "first production cutover of the ArtCraft WOPI bridge on pve01 (PPTTX only, edit routes only)",
+  "scope": "first production cutover of the ArtCraft WOPI bridge on pve01 (PPTX only, edit routes only; widened to DOCX/XLSX the same day, see 2026-11-29-docx-xlsx-cutover)",
   "base_commit": "a3b514c898dfad02914546d48909265e4b5efb27",
   "authorization": "Owner gave explicit go-ahead ('oui vas y') for deploy/bridge/CUTOVER-pve01.md before any production change.",
   "source_file_sha256": {
@@ -26,7 +26,9 @@
       "OFFICE_WEB_APP_BASE_URL": "http://192.168.1.116:8778/wopi/discovery.xml",
       "OFFICE_WEB_APP_FILE_EXTENSION": [],
       "ENABLE_OFFICE_WEB_APP_EDIT": true,
-      "OFFICE_WEB_APP_EDIT_FILE_EXTENSION": ["pptx"]
+      "OFFICE_WEB_APP_EDIT_FILE_EXTENSION": [
+        "pptx"
+      ]
     },
     "discovery_sha256_from_seahub_container": "a7e372c000f97bfbe3633d7a9d0c3091e9f2c7d92d215ac806fcc0c34316309f"
   },

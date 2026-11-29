@@ -87,6 +87,7 @@ open-review fields and that the sanitizer still reports both JSON files clean.
 - **Copy editor → OS** remains blocked by Seahub's own WOPI iframe Permissions
   Policy — a Seahub front-end issue that the no-patch rule leaves open. Paste
   works.
-- **Widening to DOCX/XLSX** is a separate, explicitly authorized change; this
-  evidence covers PPTX only.
+- **Widening to DOCX/XLSX** was a separate authorized change, done the same day;
+  this package stays the PPTX-only record. See
+  `../2026-11-29-docx-xlsx-cutover/`.
 - The old ARTCRAFT gateway is untouched and still wins for its allowlisted repo.
