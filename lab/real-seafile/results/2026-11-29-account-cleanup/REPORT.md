@@ -86,12 +86,19 @@ had to move **before** the account was deleted, because `User.delete()` removes 
    after it printed `DELETED`.
 5. **One orphan `base_userlastlogin` row purged**; `1` row removed, only `admin@seafile.local` left.
 6. **Personal GitHub recovery codes** (15 lines, still in the "Google Drive" library as
-   `github-recovery-codes.txt`) extracted from the library archive so they can be stored in the
-   owner's Vaultwarden at the owner's request. **NOT VERIFIED / not done yet:** the Vaultwarden
-   instance (LXC 102, `https://vaultwarden.home.arpa:8000`) is reachable and the `bw` CLI is logged in
-   as `r.salardon@gmail.com`, but the vault is locked and creating an item needs the owner's master
-   password — asked for, waiting. The plaintext file was left in the library; removing it is the
-   owner's call once the vault entry is confirmed.
+   `github-recovery-codes.txt`) extracted from the library archive and stored in the owner's
+   Vaultwarden at the owner's request: a secure note "GitHub — codes de récupération"
+   (id `9d463a94-8ab3-4adc-a5b2-79ad45d134e8`) on `https://vaultwarden.home.arpa:8000`
+   (LXC 102), created through the `bw` CLI as `r.salardon@gmail.com`.
+   - Unlock used the owner's master password passed only as an environment variable to
+     `bw unlock --passwordenv`; no session token or password was written to disk, and the vault was
+     re-locked (`bw lock`) at the end of the same command — `bw status` reads `locked`.
+   - **Verified by reading the item back**: `bw get item <id> | jq -r .notes` compared equal to the
+     extracted file (191 characters, 15 codes). The local copy and the in-library archive extract on
+     the LXC were deleted afterwards; the original file in the library is still there, and deleting
+     it is the owner's call.
+   - The certificate at `~/.config/qs-bitwarden-cli/vaultwarden.home.arpa.pem` is needed
+     (`NODE_EXTRA_CA_CERTS`), otherwise `bw` and `curl` fail with a TLS error on the self-signed cert.
 
 ## Verification after the change
 
@@ -106,6 +113,7 @@ had to move **before** the account was deleted, because `User.delete()` removes 
 | Bridge `/wopi/discovery.xml` | **200** |
 | Seahub restarted | no |
 | Library ownership | unchanged content, new owner |
+| Vaultwarden entry | created, notes read back identical, vault re-locked |
 
 ## Artifacts
 
