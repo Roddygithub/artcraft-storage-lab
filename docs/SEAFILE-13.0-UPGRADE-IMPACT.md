@@ -15,7 +15,7 @@ zero-patch WOPI bridge?" for the production instance that already runs the Craft
 | OS | Debian GNU/Linux 13 (trixie) | `/etc/os-release` |
 | Seafile | Pro **12.0.14** (2025-05-29), binary package | `/opt/seafile/seafile-server-12.0.14` + `pro-data/`; Pro modules present (`pro/`, `institutions`, `organizations`, `role_permissions`) |
 | Licence | **none installed** — no `seafile-license*` file anywhere under `/opt/seafile` | `find /opt/seafile -iname '*licen*'` (only Python package licences) |
-| Accounts | **2** after the 2026-11-29 cleanup: `admin@seafile.local` (no library, bootstrap admin) and one `…@auth.local` account that owns every library, both `is_staff=1`. It was **4** that morning; two script-created accounts owning nothing were removed. Seahub authenticates against **ccnet**, not `auth_user` (`seahub/base/accounts.py` → `ccnet_api.get_emailuser`), and `seahub_db.auth_user` is **not** the login source of truth | `select`, `grep -n AuthBackend -A30`, `lab/real-seafile/results/2026-11-29-account-cleanup/REPORT.md` |
+| Accounts | **1** after the 2026-11-29 cleanup and merge: `admin@seafile.local` (`is_staff=1`) owns all four user libraries (transferred from the UUID account, which was then deleted); the fifth `RepoOwner` row is the `System` "My Library Template". It was **4** that morning; two script-created accounts owning nothing were removed, then the UUID account's four libraries were transferred and that account was removed too. Seahub authenticates against **ccnet**, not `auth_user` (`seahub/base/accounts.py` → `ccnet_api.get_emailuser`), and `seahub_db.auth_user` is **not** the login source of truth | `select`, `grep -n AuthBackend -A30`, `lab/real-seafile/results/2026-11-29-account-cleanup/REPORT.md` |
 | Python | venv `/opt/seafile/python-venv`, CPython **3.13.5** | `python-venv/bin/python -V` |
 | Django actually used by Seahub | **4.2.21**, bundled in `seafile-server-latest/seahub/thirdpart` | `thirdpart/django/__init__.py` |
 | Django in venv | **6.0.7** (drift; not the one Seahub loads) | `pip list` |
@@ -92,9 +92,11 @@ Prerequisites to settle **before** any of these:
    runs without a paid licence for **up to three users**
    (<https://manual.seafile.com/13.0/setup_binary/installation/>), and this host has **no**
    licence file installed: it already runs in that free tier, and 13.0 Pro inherits it. The install had **four** accounts
-   (three 2026-07-28 `@auth.local` test accounts, all admins), one above the free tier; two of them
-   were removed on 2026-11-29, leaving **two** — inside the tier. The third was kept because it owns
-   the owner's personal documents. Two consequences to keep in mind:
+   (three 2026-07-28 `@auth.local` test accounts, all admins), one above the free tier. All three were
+   removed on 2026-11-29 — two owned nothing; the third was kept until the owner authorised
+   consolidating its libraries onto `admin@seafile.local`, then deleted. **One** account remains,
+   well inside the tier, with less headroom than before for any future service account.
+   Two consequences to keep in mind:
    - WOPI is a **Pro-only** feature (“Office Online Server Integration (Pro)”,
      <https://manual.seafile.com/13.0/extension/office_web_app/>). Moving to Community Edition to
      avoid licensing would remove the feature the bridge depends on — CE is not a fallback here.
@@ -143,10 +145,12 @@ rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI 
 ## 7. Open questions for the owner
 
 1. Is C (Docker) acceptable as the target, or must the install stay binary?
-2. Consolidate to a single account or keep the current split (`admin@seafile.local` bootstrap +
-   the human account that owns all libraries)? Consolidating means transferring four libraries —
-   one of which holds personal documents, a second holding the lab's synthetic WOPI fixtures —
-   to the other account **before** deleting it, because `User.delete()` removes every owned
-   repository. Not authorised; the libraries are exported and backed up meanwhile.
+2. ~~Consolidate to a single account?~~ **Answered on 2026-11-29: consolidated.** The owner chose one
+   account. The four libraries of `e08f3d95…@auth.local` (personal documents, lab fixtures, an empty
+   one) were transferred to `admin@seafile.local` with `transfer_repo(…, is_share=True)`, ownership
+   was re-read from Seafile and the file listings checked, then the UUID account was deleted. See
+   `lab/real-seafile/results/2026-11-29-account-cleanup/REPORT.md`. Remaining consequence: the single
+   account is now both the bootstrap admin and the only human login, so its password is a single
+   point of failure — a second (empty) admin seat may be wanted again before the upgrade.
 3. Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?
 4. Who performs the human acceptance click after the upgrade?

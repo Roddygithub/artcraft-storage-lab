@@ -4,7 +4,8 @@ Scope: remove the script-created test accounts on the production Seafile host (L
 instance stays inside the free three-seat Professional tier, without touching the WOPI bridge or
 the data the owner keeps.
 
-Status: **EXECUTED** for two accounts, **STOPPED** for the third (it holds personal documents).
+Status: **EXECUTED** — two accounts deleted, then (same day, owner authorisation) the third account's
+libraries were transferred to the remaining account and that account was deleted too. One account left.
 
 ## What was found
 
@@ -39,11 +40,12 @@ last logged in 2026-08-21.
 4. **Purge of 4 orphan `base_userlastlogin` rows** (usernames no longer in `ccnet_db.EmailUser`,
    including two `@lab.test` accounts created and deleted by today's bridge tests).
 
-Not executed: **deleting `e08f3d95…`**. Its "Google Drive" library holds the owner's personal
-documents (administrative paperwork, a thesis contract, medical certificates, a GitHub recovery-code
-file) plus the lab's synthetic WOPI fixtures in two other libraries. `User.delete()` deletes every
-owned repository (`seafile_api.remove_repo` in `seahub/base/accounts.py`), so this is a data-loss
-operation, not a cleanup. Left untouched and reported instead.
+Not executed in this step: **deleting `e08f3d95…`**. Its "Google Drive" library holds the owner's
+personal documents (administrative paperwork, a thesis contract, medical certificates, a GitHub
+recovery-code file) plus the lab's synthetic WOPI fixtures in two other libraries. `User.delete()`
+deletes every owned repository (`seafile_api.remove_repo` in `seahub/base/accounts.py`), so this is
+a data-loss operation, not a cleanup. Left untouched and reported instead — the owner then
+authorised the merge described below.
 
 ## Verification after the change
 
@@ -60,6 +62,51 @@ operation, not a cleanup. Left untouched and reported instead.
 The bridge holds no Seafile credentials: it forwards the WOPI `access_token` to `WOPISrc`
 (`bridge/app.py`), so removing user accounts cannot break its authentication.
 
+## Merge of the last two accounts (owner authorised 2026-11-29, "occupe toi de tout" → "oui fusionne")
+
+Goal: one account, `admin@seafile.local`, keeping every library and file. Order matters — the data
+had to move **before** the account was deleted, because `User.delete()` removes owned repositories.
+
+1. **Transfer, not copy.** `transfer_repo(repo_id, 'admin@seafile.local', is_share=True)`
+   (`seahub/utils/__init__.py`, the same function the admin panel's "transfer" action calls). With
+   `is_share=True` it goes through `SeafileDB.set_repo_owner` plus `update_repo_user_shares`, so
+   shares and the old owner's repo token are handled; `is_share=False` would leave stale shares.
+2. **Ownership re-read from Seafile** after the transfer: all four repos answered
+   `get_repo_owner == admin@seafile.local`, and `get_owned_repo_list(e08f3d95…)` was empty.
+3. **Content checked, not assumed.** Root listing of each transferred library:
+
+| Library | Root entries after transfer |
+|---|---|
+| Google Drive | 6 (5 files/dirs incl. the recovery-code file, directories intact) |
+| OnlyOffice | 1 (`artcraft-lab`) |
+| ArtCraft GPT Review Synthetic | 11 fixture files |
+| Ma bibliothèque | 0 (empty by design) |
+
+4. **Account deleted** through `User.objects.get(email=…).delete()`; the `User.DoesNotExist` probe
+   after it printed `DELETED`.
+5. **One orphan `base_userlastlogin` row purged**; `1` row removed, only `admin@seafile.local` left.
+6. **Personal GitHub recovery codes** (15 lines, still in the "Google Drive" library as
+   `github-recovery-codes.txt`) extracted from the library archive so they can be stored in the
+   owner's Vaultwarden at the owner's request. **NOT VERIFIED / not done yet:** the Vaultwarden
+   instance (LXC 102, `https://vaultwarden.home.arpa:8000`) is reachable and the `bw` CLI is logged in
+   as `r.salardon@gmail.com`, but the vault is locked and creating an item needs the owner's master
+   password — asked for, waiting. The plaintext file was left in the library; removing it is the
+   owner's call once the vault entry is confirmed.
+
+## Verification after the change
+
+| Check | Result |
+|---|---|
+| `ccnet_db.EmailUser` rows | **1** (`admin@seafile.local`, `is_staff=1`, `is_active=1`) |
+| `seahub_db.base_userlastlogin` rows | 1, matching that account |
+| `RepoOwner` rows | 4 on `admin@seafile.local`, 1 `System` template; nothing on the deleted account |
+| Share rows (`share_*`, `repo_share_invitation`) | 0 — the old `e08f3d95… → admin` share collapsed with the transfer, no self-share left |
+| `api2/ping` (loopback, then public HTTPS `…/api2/ping/`) | 301 → 200 (trailing-slash redirect only) / **200** |
+| Bridge `/healthz` (inside LXC 116, port 8778) | **200** |
+| Bridge `/wopi/discovery.xml` | **200** |
+| Seahub restarted | no |
+| Library ownership | unchanged content, new owner |
+
 ## Artifacts
 
 Off-repository, root-owned, **not** committed (the dump contains password hashes):
@@ -70,6 +117,11 @@ Off-repository, root-owned, **not** committed (the dump contains password hashes
   sha256 `2f7689c8f168f7f214b073ffa23cf1d497a74f85e01728d9fdbe5bfea3a7453d`
 - LXC 108 keeps the same two files under `/root/artcraft-seafile-cleanup-20261129/`.
 
+Both directories are `700` and both files `600`. They were created with the default umask, i.e.
+world-readable (`644`), and were tightened on 2026-11-29 21:40 after this was noticed — the dump
+contains password hashes. The library archive was also copied to PVE 01 at that point: only the dump
+had been copied before, although the earlier draft of this report claimed both.
+
 ## Rollback
 
 Restore the dump (it recreates `EmailUser` rows and the deleted `base_userlastlogin` entries):
@@ -78,20 +130,26 @@ Restore the dump (it recreates `EmailUser` rows and the deleted `base_userlastlo
 gunzip -c dbs-20261129.sql.gz | mysql
 ```
 
-The libraries were never deleted, so no storage restore is needed for this change.
+The libraries were never deleted, so no storage restore is needed for the merge. If the UUID account
+itself must come back, the dump recreates its `EmailUser` row — but the libraries would still be
+owned by `admin@seafile.local`, so ownership would have to be transferred back.
 
-## Open decision
+## Decision taken
 
-Whether to consolidate the two remaining accounts into one: transfer `e08f3d95…`'s four libraries to
-`admin@seafile.local`, then delete the UUID account — or keep the split (bootstrap admin + human
-account) as it stands. Ownership of personal documents should not be moved without the owner saying so.
+Consolidated on `admin@seafile.local`: the owner answered "oui fusionne les deux comptes".
+Consequence to keep in mind — that account is now the only login **and** the bootstrap admin, so it
+is a single point of failure; a second empty admin seat can be re-created in a minute if wanted
+(and there is room for two more inside the three-user free tier).
 
 ## Limitations
 
-- The deletion used the Django/Seahub code path, not a browser session in the admin panel; both call
-  `User.objects.get(email=…).delete()`, but the panel itself was not clicked.
-- No login was attempted with any of the removed accounts before or after deletion (no passwords
-  known), so "they can no longer log in" follows from the row being gone, not from a login test.
+- The transfer used the Seahub Python API, not the admin panel's browser action; both call the same
+  `transfer_repo`, but the panel itself was not clicked.
+- No login was attempted with `admin@seafile.local` after the merge (its password is not known to
+  this session), so "the account still works" rests on the DB rows and the unauthenticated
+  `api2/ping`, not on a real login.
+- HTTPS `/api2/ping` without the trailing slash answers **301** to `/api2/ping/`, which answers 200;
+  the earlier draft's "200 / 200" glossed over that redirect.
 - The WOPI round-trip (open → edit → save) was not replayed after the change; only the bridge's
   health and discovery endpoints were probed. Nothing in the removed rows was referenced by the
   bridge configuration.
