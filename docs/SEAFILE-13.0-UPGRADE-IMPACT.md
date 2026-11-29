@@ -1,0 +1,134 @@
+# Seafile 12.0.14 → 13.0 — impact note
+
+**Status: PROVISIONAL / decision pending.** Written 2026-11-29 from read-only inspection of
+LXC 108 and the upstream 13.0 manual. **No production change was made and none is authorised by
+this document.** This is a scope-and-risk note, not a runbook to execute as-is, and not a green
+light: the GPT gate and the human acceptance steps remain open (`docs/VALIDATION-STATE.md`).
+
+Purpose: answer "what does moving the Seafile host to 13.0 cost, and does it endanger the
+zero-patch WOPI bridge?" for the production instance that already runs the Craft bridge.
+
+## 1. What runs today (measured 2026-11-29, `pct exec 108`)
+
+| Item | Value | How measured |
+|---|---|---|
+| OS | Debian GNU/Linux 13 (trixie) | `/etc/os-release` |
+| Seafile | Pro **12.0.14** (2025-05-29), binary package | `/opt/seafile/seafile-server-12.0.14` + `pro-data/` |
+| Python | venv `/opt/seafile/python-venv`, CPython **3.13.5** | `python-venv/bin/python -V` |
+| Django actually used by Seahub | **4.2.21**, bundled in `seafile-server-latest/seahub/thirdpart` | `thirdpart/django/__init__.py` |
+| Django in venv | **6.0.7** (drift; not the one Seahub loads) | `pip list` |
+| Cache | **memcached 1.6.38**, active; `pylibmc` 1.6.3 | `dpkg -l`, `systemctl is-active` |
+| Redis | **not installed** (no package, `redis-server` inactive) | `dpkg -l`, `systemctl is-active` |
+| Database | **MariaDB 11.8.6**, `ccnet_db` / `seafile_db` / `seahub_db`, 229 MB in `/var/lib/mysql` | `mysql --version`, `show databases` |
+| Docker | **absent** in LXC 108 | `docker ps` → `NO_DOCKER` |
+| `conf/.env` | **3 keys only**: `JWT_PRIVATE_KEY`, `SEAFILE_SERVER_PROTOCOL`, `SEAFILE_SERVER_HOSTNAME` | keys only, values redacted |
+| `conf/seahub_settings.py` | `DATABASES = {` at line 6; WOPI block lines 54–63 (`ENABLE_OFFICE_WEB_APP`, `OFFICE_WEB_APP_BASE_URL = http://192.168.1.116:8778/wopi/discovery.xml`, `OFFICE_WEB_APP_FILE_EXTENSION = ()`, `ENABLE_OFFICE_WEB_APP_EDIT = True`, `OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ("pptx","docx","xlsx")`) | `grep -n` |
+| `conf/seafile.conf` | sections `[fileserver]`, `[database]` | `grep -n '^\['` |
+| Old file tags | `seahub_db.tags_filetag` → **0 rows** | `select count(*)` |
+| Disk | 20 G total, **4.6 G free (76 % used)** | `df -h /` |
+| Data footprint | `/opt/seafile` 685 MB, DB 229 MB | `du -sh` |
+
+Consequence: this is a **binary Pro install on Debian 13, with memcached and no Docker** — the
+configuration shape 13.0 targets least (13.0 is written around Docker and `.env`), and the exact
+shape in which the bridge's WOPI chain was validated.
+
+## 2. What 13.0 changes upstream
+
+Source: <https://manual.seafile.com/13.0/upgrade/upgrade_notes_for_13.0.x/> (read 2026-11-29).
+
+| Change | Detail | Hits this host? |
+|---|---|---|
+| Config moves to `conf/.env` | `SEAFILE_MYSQL_DB_{HOST,PORT,USER,PASSWORD,CCNET_DB_NAME,SEAFILE_DB_NAME,SEAHUB_DB_NAME}`; `DATABASES`/`CACHES` blocks to be **removed** from `seahub_settings.py`; `[database]`, `[memcached]`, storage/notification sections removed from `seafile.conf` | **Yes** — `DATABASES` at line 6 and `[database]` are in use |
+| Cache | Redis recommended; memcached still supported via `CACHE_PROVIDER=memcached` + `pylibmc` | Optional, but new features assume Redis |
+| Python libs | Pinned set incl. **`django==5.2.*`**, `pillow==11.3.*`, `djangosaml2==1.11.*`, `pysaml2==7.5.*`, `cairosvg`, `scikit-learn`, `psd-tools` | **Yes** — venv currently carries Django 6.0.7 / pillow 12.3.0; must be re-pinned |
+| System libs | Debian 13 variant: `libmariadb-dev-compat`, `libsasl2-dev`, `python3.13-venv` | Partly present (MariaDB client already there) |
+| Django/Python baseline | Django 4.2 → **5.2**; Python 3.13 venv is fine | Yes |
+| Binary packages | **CE binary no longer supported**; Pro binary still published (`upgrade/upgrade_12.0_13.0.sh`), with migration to Docker recommended. Notification server / SeaDoc / metadata / thumbnail servers are **Docker-only** in practice | **Yes** — no Docker here, so those new components stay unavailable |
+| File tags | Old file-tags data can no longer be used; UI offers a migration notice | **No** — 0 rows |
+| WebDAV + LDAP | LDAP logins must use a WebDAV token | **No** — no LDAP/WebDAV in this deployment |
+| Elasticsearch | Version unchanged; separate `elasticsearch.yml` (Docker) | **No** — not deployed |
+| WOPI / Office Online | `ENABLE_OFFICE_WEB_APP*`, `OFFICE_WEB_APP_BASE_URL`, `OFFICE_WEB_APP_FILE_EXTENSION`, `OFFICE_WEB_APP_EDIT_FILE_EXTENSION`, `WOPI_ACCESS_TOKEN_EXPIRATION` **unchanged** in the 13.0 manual (<https://manual.seafile.com/13.0/extension/office_web_app/>) | Settings survive, but see §3 |
+
+Also relevant, carried from the 2026-11-24 advisory analysis (re-check before use — the vendor
+download portal was not reachable from the dev host): the 12.0 line's recommended patch level is
+**12.0.27**, Pro maintenance for 12.0 is announced to end at the end of 2026, and the 13.0 line was
+at **13.0.30**. Pin the exact build at execution time; do not hardcode a version in scripts.
+
+## 3. Impact on the WOPI bridge
+
+The bridge itself is untouched: it is a separate container on LXC 116, it reads
+`editors.json` and serves `/wopi/*`, and nothing in 13.0 changes the WOPI protocol paths the
+bridge implements. What 13.0 *does* re-open is the **Seafile half of the chain** that was
+validated on 12.0.14:
+
+| Risk | Why | Check after upgrade |
+|---|---|---|
+| Iframe generation + token minting | `ENABLE_OFFICE_WEB_APP` on 12.0.14 was widened to DOCX/XLSX by us; 13.0 ships a new Seahub front end | Open one PPTX, DOCX, XLSX from the real UI; confirm the `wopi` iframe URL and `access_token` shape |
+| Detached-copy handshake | Our top-level `/detached` window relies on Seahub's CSP/sandbox framing and on `postMessage` from the bridge origin | Replay the 17 popout probes and the human "Copier" click |
+| Session/Cookie contract | Seahub 13.0 auth/session handling changed (Django 5.2) | Confirm the WOPI token still authorises `GetFile`/`PutFile` for the bridge container without a browser cookie |
+| Save → new version | Version creation is Seafile-side | Real edit + save + reopen on the 3 formats, then check the file history |
+| `seahub_settings.py` rewrite | The 13.0 procedure edits this file (removes `DATABASES`), and the WOPI block lives in it | Diff before/after; WOPI block must be byte-identical apart from what 13.0 requires |
+
+Known, previously recorded limitation that 13.0 does not fix: the human acceptance of the copy
+button inside the detached window cannot be performed in headless Chromium here.
+
+## 4. Options
+
+| # | Path | Effort | Risk | Notes |
+|---|---|---|---|---|
+| A | **Patch 12.0.14 → 12.0.27 now**, 13.0 later | Low (minor upgrade script) | Low | Closes the security gap inside the validated line; keeps the current evidence package valid; buys time to plan the Docker migration |
+| B | **Direct 12.0.14 → 13.0, stay binary** | Medium | Medium-high | Officially a deprecated deployment shape; `upgrade_12.0_13.0.sh` + `.env` + settings rewrite + lib re-pin, no Docker components, full re-validation of WOPI |
+| C | **Migrate to Docker 13.0** (`seafile-pro-mc:13.0-latest` + `sdoc-server:2.0` + notification server) | High | High | The supported long-term shape, but it is a migration project: data volume move, MySQL, reverse proxy (`https://svc-seafile-host.tailb64fb1.ts.net`), bridge base URL unchanged, plus a full re-validation |
+
+**Recommendation:** A first (security), then C as the real target, with B only as an intermediate
+if 12.0 support truly stops before the Docker migration is ready. Doing B and then C means paying
+the re-validation twice.
+
+Prerequisites to settle **before** any of these:
+
+1. **Pro binary/licence availability for 13.0** — the 13.0 Pro download requires active
+   maintenance; confirm with the vendor that the licence covers 13.0 before planning the cutover.
+2. **Disk** — 4.6 G free on a 20 G thin-backed volume. A 13.0 Pro package plus a rollback copy of
+   `/opt/seafile` (685 MB) and the DB dump (229 MB) fits, but with little margin; no new LXC
+   snapshot (thin pool ~75 %), so use file-level backups taken off-LXC.
+3. **`conf/.env` ownership** — currently holds 3 keys; 13.0 needs the DB block and cache block
+   added, which means the DB password leaves `seahub_settings.py` and lands in `.env`. Handle it
+   without printing values, and keep the file mode tight (`600`, `seafile:seafile`).
+4. **Venv hygiene** — decide whether to re-create `/opt/seafile/python-venv` from the 13.0 pin list
+   rather than patching a venv that currently holds Django 6.0.7.
+
+## 5. Execution outline (not executed, for sizing only)
+
+1. Freeze writes; record current `PING`/`/healthz` and the 3-format route probe as the baseline.
+2. `mysqldump` of `ccnet_db`, `seafile_db`, `seahub_db`; tar of `/opt/seafile/conf` and
+   `/opt/seafile/seafile-data`; copy both off the LXC. Keep the existing
+   `seahub_settings.py.pre-docx-xlsx-20261129` and `.pre-artcraft-wopi-20261129`.
+3. `./seahub.sh stop && ./seafile.sh stop`.
+4. Unpack `seafile-pro-server-13.0.x`, run `upgrade/upgrade_12.0_13.0.sh` (this mutates the DB;
+   it is the point of no easy return).
+5. Write `conf/.env` (DB + cache), remove `DATABASES` from `seahub_settings.py` and `[database]`
+   from `seafile.conf`, keeping the WOPI block intact.
+6. Re-pin Python libs per the 13.0 list; optionally install Redis and switch `CACHE_PROVIDER`.
+7. `./seafile.sh start && ./seahub.sh start`; verify `api2/ping` and a login.
+8. Re-run the routing probe, then the 3-format real round-trip, then the popout probe set.
+
+**Rollback:** stop 13.0, restore `seafile-server-12.0.14` symlink, restore `conf/` from backup and
+the DB dump (the DB schema is migrated by the upgrade script, so **the DB dump is the real
+rollback**, not the directory rename alone). Re-verify `api2/ping` and one WOPI open.
+
+## 6. Evidence required before calling it done
+
+- Baseline + post-upgrade route probe for PPTX/DOCX/XLSX, stored under
+  `lab/real-seafile/results/<date>-seafile-13/` with `verify.py`.
+- One real open → edit → save → reopen per format, with the version visible in Seafile history.
+- Popout probe set replayed (17 checks) plus the human "Copier" click.
+- A diff of `seahub_settings.py` proving the WOPI block is unchanged.
+- `docker images` / package versions on both LXCs recorded, so the freshness question of
+  2026-11-29 has a written answer next time.
+
+## 7. Open questions for the owner
+
+1. Is C (Docker) acceptable as the target, or must the install stay binary?
+2. Does the Pro licence cover 13.0, and until when?
+3. Is it acceptable to do A now (12.0.27) and treat 13.0 as a separate, later change?
+4. Who performs the human acceptance click after the upgrade?
