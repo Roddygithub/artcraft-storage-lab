@@ -247,9 +247,16 @@ Lesson for the next format: run ad-hoc `seahub.sh python-env` commands as
 
 ### Post-run hygiene
 
-Synthetic accounts disabled and their libraries deleted, test files under `/tmp`
-removed, and `pct set 116 --onboot 1` so the bridge returns with the host. The
-old ARTCRAFT gateway and its allowlisted repo were **not** touched; for that repo
+Synthetic libraries deleted, then both `@lab.test` accounts removed
+(`ccnet_api.remove_emailuser`) and their profile rows cleaned. Deactivation was
+tried first but `ccnet_api.update_emailuser` returned 0 while leaving
+`is_active=True`, so removal was used instead — do not trust that call's return
+code for deactivation. Test files under `/tmp` in LXC 108 and on pve01 were
+removed, and `pct set 116 --onboot 1` was set so the bridge returns with the host
+(the compose service already uses `restart: unless-stopped`). After the cleanup
+Seahub was `active`, `/api2/ping/` returned `pong`, the bridge `/healthz`
+returned `ok`, discovery returned 200 and the container stayed healthy. The old
+ARTCRAFT gateway and its allowlisted repo were **not** touched; for that repo
 ARTCRAFT still wins over WOPI, as expected.
 
 ---

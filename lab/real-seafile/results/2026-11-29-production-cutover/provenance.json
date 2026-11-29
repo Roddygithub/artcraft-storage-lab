@@ -63,7 +63,7 @@
     "Second failure was a 500 PermissionError: /tmp/seahub_cache had been filled with root-owned files by ad-hoc Django commands. Fixed with chown -R seafile:seafile /tmp/seahub_cache."
   ],
   "accounts": "Two synthetic lab.test accounts (one owner, one read-only share recipient) were created for this run. No password, cookie or access token is retained in this repository, and the accounts and their libraries were removed afterwards.",
-  "cleanup": "Synthetic accounts disabled and their libraries deleted after the run; test files under /tmp on pve01 removed.",
+  "cleanup": "Synthetic libraries deleted, then both lab.test accounts removed (ccnet_api.remove_emailuser) with their profile rows cleaned. Deactivation via ccnet_api.update_emailuser returned 0 but left is_active=True, so it was not relied on. Test files under /tmp in LXC 108 and on pve01 removed; pct set 116 --onboot 1.",
   "review": {
     "independent_review": "NOT PERFORMED",
     "gpt_final_gate": "PENDING"
