@@ -1,0 +1,26 @@
+{
+  "wordcraft": {
+    "app": "wordcraft",
+    "label": "WordCraft v0.13.2 (upstream, unpatched)",
+    "extensions": [
+      "docx"
+    ],
+    "url": "/editors/wordcraft/index.html?host=parent"
+  },
+  "gridcraft": {
+    "app": "gridcraft",
+    "label": "GridCraft v0.14.2 (upstream, unpatched)",
+    "extensions": [
+      "xlsx"
+    ],
+    "url": "/editors/gridcraft/index.html?host=parent"
+  },
+  "deckcraft": {
+    "app": "deckcraft",
+    "label": "DeckCraft v0.16.0 (upstream, unpatched)",
+    "extensions": [
+      "pptx"
+    ],
+    "url": "/editors/deckcraft/index.html?host=parent"
+  }
+}

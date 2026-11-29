@@ -14,6 +14,9 @@
   #bar .status[data-kind="warn"] { color: #ffd37a; }
   #bar .status[data-kind="ok"] { color: #8fe28f; }
   #bar .ro { background: #665200; color: #ffe9a6; padding: 2px 6px; border-radius: 3px; }
+  #bar button { background: #3a3a3a; color: #ddd; border: 1px solid #555; border-radius: 3px; padding: 3px 8px; font: inherit; cursor: pointer; }
+  #bar button:hover { background: #4a4a4a; }
+  #bar button[hidden] { display: none; }
   #frame { display: block; width: 100%; height: calc(100% - 33px); border: 0; background: #fff; }
 </style>
 </head>
@@ -21,18 +24,19 @@
 <div id="bar">
   <span class="name" id="name"></span>
   <span class="ro" id="ro" hidden>read-only</span>
+  <!-- A separate window is not framed by Seahub, so the clipboard permissions an
+       ancestor denies here do not apply there. See the open-detached-window note
+       in host.js. -->
+  <button id="popout" type="button" hidden
+          title="Open the editor in its own window: copying to the system clipboard works there">&#10697; separate window</button>
   <span class="status" id="status" data-kind="info">loading…</span>
 </div>
 <!-- `allow` matches the editor bundles' HOSTING contract. It does NOT restore
-     clipboard copy by itself: Seahub's WOPI iframe (upstream viewFileCollaboraOnline)
-     does not delegate clipboard permissions to this frame, so clipboard-* stays
-     denied here regardless. Measured 2026-11-18; see
-     lab/real-seafile/results/2026-11-18-clipboard-and-fidelity/clipboard/. -->
-<!-- `allow` matches the editor bundles' HOSTING contract. It does NOT restore
-     clipboard copy by itself: Seahub's own WOPI iframe (upstream
+     clipboard copy by itself: Seahub's WOPI iframe (upstream
      viewFileCollaboraOnline) does not delegate clipboard permissions to this
-     frame, so clipboard-* stays denied here either way. Measured 2026-11-18;
-     see lab/real-seafile/results/2026-11-18-clipboard-and-fidelity/clipboard/. -->
+     frame, so clipboard-* stays denied here regardless (measured 2026-11-18 and
+     2026-11-29; see lab/real-seafile/results/2026-11-29-bridge-popout/).
+     The "separate window" button hands the session to a top-level page instead. -->
 <iframe id="frame" title="editor"
         allow="clipboard-read; clipboard-write; fullscreen"
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"></iframe>

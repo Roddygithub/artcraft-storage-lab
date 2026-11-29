@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-29",
+  "scope": "production widening of the ArtCraft WOPI bridge from PPTX to DOCX and XLSX on pve01",
+  "base_commit": "cc3baeecf9c34783c3ef2bf1430cfc1c349b4b5e",
+  "authorization": "Owner asked for the DOCX/XLSX widening after the PPTX-only cutover, in the same session.",
+  "source_file_sha256": {
+    "run_browser.py": "da5e9584fe0464ac4af9f422d88fc4d429914a7493c0195b1232b2281cb1263c",
+    "editors.production.json": "12d71b5fc1b88b1bdc248c250e79171ee03d7fee6d6dde45d8025b84472732d5",
+    "routing_probe.py": "fdaef37555209a91c2c12d2435b84e6b03300d243793793e388d1aaf45119983"
+  },
+  "production": {
+    "host": "pve01 (Proxmox VE 9.2.26)",
+    "seafile_container": "LXC 108, native Seafile 12.0.14",
+    "seahub_origin": "https://svc-seafile-host.tailb64fb1.ts.net",
+    "bridge_container": "LXC 116 craft-bridge, unchanged image sha256:7e3e72d3bc6c…",
+    "bridge_origin": "https://pve01.tailb64fb1.ts.net:8445",
+    "seahub_settings_sha256": "c97399977379831795499d070092c18a38107d51b2badd8c986be84939d0e17a",
+    "seahub_settings_backup": "seahub_settings.py.pre-docx-xlsx-20261129 (sha256 6b080df1…, the PPTX-only configuration)",
+    "wopi_settings": {
+      "ENABLE_OFFICE_WEB_APP": true,
+      "OFFICE_WEB_APP_BASE_URL": "http://192.168.1.116:8778/wopi/discovery.xml",
+      "OFFICE_WEB_APP_FILE_EXTENSION": [],
+      "ENABLE_OFFICE_WEB_APP_EDIT": true,
+      "OFFICE_WEB_APP_EDIT_FILE_EXTENSION": ["pptx", "docx", "xlsx"]
+    },
+    "rollback": "restore seahub_settings.py.pre-docx-xlsx-20261129 (or delete the WOPI block) and restart Seahub; the older snapshot pre-artcraft-wopi-20261129 remains as a deeper anchor. No new snapshot was taken: the thin pool was at ~75 % and the only change is this settings block plus its backup.",
+    "restart": "systemctl restart seahub as root after chown seafile:seafile + chmod 640; seahub came back active, /api2/ping/ = 200, no incident this time"
+  },
+  "editor_routing_observed": {
+    "docx": "wordcraft v0.13.2",
+    "xlsx": "gridcraft v0.14.2",
+    "pptx": "deckcraft v0.16.0"
+  },
+  "campaigns": {
+    "browser_docx": {
+      "run": "BROWSER_ONLY_EDITOR=wordcraft against production",
+      "assertions": "24/24",
+      "chain": "open from file list -> typed edit -> save -> version 2 attributed to the opener -> saved bytes contain the marker -> fresh browser context reopen with identical bytes -> second edit saved as version 3 -> both markers present, downloads=0"
+    },
+    "browser_xlsx": {
+      "run": "BROWSER_ONLY_EDITOR=gridcraft against production",
+      "assertions": "27/27",
+      "chain": "same chain in cells A1/J3, second edit in P16, both saved values readable from Seafile, downloads=0"
+    },
+    "routing_probe": {
+      "run": "three-format owner/reader probe against production",
+      "assertions": "18/18",
+      "owner": "docx -> wordcraft, xlsx -> gridcraft, pptx -> deckcraft, each with a WOPI token",
+      "reader": "no WOPI route and no token for any of the three, each showing 'Online view is not applicable to this file format' with a Download link"
+    }
+  },
+  "production_touched": true,
+  "accounts": "One synthetic owner and one synthetic read-only recipient (@lab.test) were created with ccnet_api.add_emailuser for this run. No password, cookie or access token is retained in this repository; both accounts and their libraries were removed afterwards.",
+  "review": {
+    "independent_review": "NOT PERFORMED",
+    "gpt_final_gate": "PENDING"
+  }
+}

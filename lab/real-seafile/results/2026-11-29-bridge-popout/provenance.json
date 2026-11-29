@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-29",
+  "scope": "detached editing window that restores editor->OS clipboard copy, deployed to the bridge in LXC 116 on pve01",
+  "base_commit": "cc3baeecf9c34783c3ef2bf1430cfc1c349b4b5e",
+  "source_file_sha256": {
+    "bridge/app.py": "fad6a9341bf315729ef072b42860917a429ec8244416876fa6e1b61b7a5e41ea",
+    "bridge/static/host.js": "843f5b04118ae8bd5ed1561f9224cb8d1bacaef3cfdc9ffb028ccddd6ec11db3",
+    "bridge/static/host.html": "91d3993ae104edb08d3c11075bb819e562a646b753f714e686c912f10dc2b898",
+    "bridge/static/detached.html": "c03b326c679ef26f0761bee52d1630c7ffa7ef3f209529ff7c9a47c464ae5995",
+    "popout_probe.py": "f65a0e977c4b1a05509c645e838684a5128672d4b34fc622b0e80919995c8563"
+  },
+  "problem": "Inside Seahub's WOPI iframe, clipboard-write is denied by permissions policy because that iframe carries no allow attribute; an ancestor's denial cannot be lifted by any descendant, and granting the permission programmatically changes nothing. Measured again here as the control check.",
+  "approach": "The framed host page keeps its session but offers a button that opens a top-level window on the bridge origin. The window is not framed by Seahub, so the policy does not apply; a postMessage handshake passes the page config (including the token) from opener to window. Nothing is stored server-side, the token never appears in a URL, and the scheme works with the two gunicorn workers. On hand-off the framed page releases its WOPI lock, stops taking edits and blanks its iframe.",
+  "security_notes": [
+    "The detached shell is served with frame-ancestors 'none' and can never be framed; the framed entry point keeps frame-ancestors <seahub origin>.",
+    "Both pages keep default-src 'none' and only same-origin scripts/frames; the window receives its config only from its opener (origin and source checked).",
+    "No new HTTP endpoint accepts a token: the token travels opener -> window in memory, so there is no server-side session to steal or replay.",
+    "The bridge still enforces UserCanWrite, version preconditions and content signatures on the relay, unchanged by this feature."
+  ],
+  "deployment": {
+    "host": "pve01, LXC 116 craft-bridge",
+    "new_image_digest": "sha256:51d5dcf1a3d4e359ed1e6d4a8faf65d097e084062ca0f67634f415c50247196c",
+    "previous_image": "craft-bridge:2026-11-29-pptx (sha256:7e3e72d3bc6cb0a843d5553f0f1d40c7d010fd92ec3004d167cb9a49f0767f87) kept locally for an immediate rollback",
+    "rollback": "docker tag craft-bridge:2026-11-29-pptx craft-bridge:local && docker compose up -d in /opt/craft-bridge",
+    "compose_changes": "none (same volumes, environment and healthcheck)"
+  },
+  "campaigns": {
+    "popout_probe": {
+      "run": "production, synthetic owner, https://svc-seafile-host.tailb64fb1.ts.net + https://pve01.tailb64fb1.ts.net:8445",
+      "assertions": "17/17",
+      "covers": "framed clipboard denied; grant cannot lift a policy denial; separate window opens on the bridge origin; document loads there; clipboard not denied in the window and in the editor frame; write+read marker round-trip; typed edit, Ctrl+S, new Seafile version attributed to the opener, saved bytes contain the marker; framed page reports the hand-off and blanks its iframe"
+    },
+    "framed_regression": {
+      "run": "BROWSER_ONLY_EDITOR=deckcraft against the new image",
+      "assertions": "15/15",
+      "purpose": "the usual framed editing path still opens, saves, versions and reopens after the image change"
+    }
+  },
+  "tests": {
+    "python": "tests/bridge/test_bridge.py 35/35 (including two new detached-window tests)",
+    "node": ["test_host.mjs", "test_host_shim.mjs", "test_shim.mjs"]
+  },
+  "limitations": [
+    "The automation grants clipboard-write and clipboard-read to make the write/read deterministic. In a desktop browser the permission is 'prompt' in the detached window and Chrome grants it on the Copy click (user activation); a human has NOT yet performed that click. Hardware acceptance: NOT PERFORMED.",
+    "The editor's own Copy command was not exercised end to end here: the probe proves the editor frame may use navigator.clipboard, not that a specific menu item is wired to it.",
+    "This restores copy only in the detached window. Copy inside the Seahub-framed editor remains impossible without patching Seahub's iframe."
+  ],
+  "production_touched": true,
+  "review": {
+    "independent_review": "NOT PERFORMED",
+    "gpt_final_gate": "PENDING"
+  }
+}

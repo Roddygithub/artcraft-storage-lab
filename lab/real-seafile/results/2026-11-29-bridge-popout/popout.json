@@ -1,0 +1,92 @@
+{
+ "assertion_count": 17,
+ "passed": 17,
+ "failed": 0,
+ "checks": [
+  {
+   "name": "probe_file_uploaded",
+   "ok": true,
+   "detail": "popout.docx"
+  },
+  {
+   "name": "framed_editor_page_loaded",
+   "ok": true,
+   "detail": "[\"https://pve01.tailb64fb1.ts.net:8445/edit/wordcraft?<query>\", \"https://pve01.tailb64fb1.ts.net:8445/editors/wordcraft/index.html?<query>\"]"
+  },
+  {
+   "name": "framed_host_clipboard_is_denied",
+   "ok": true,
+   "detail": "denied"
+  },
+  {
+   "name": "framed_editor_clipboard_is_denied",
+   "ok": true,
+   "detail": "denied"
+  },
+  {
+   "name": "grant_does_not_lift_a_policy_denial",
+   "ok": true,
+   "detail": "denied"
+  },
+  {
+   "name": "separate_window_opened_on_the_bridge_origin",
+   "ok": true,
+   "detail": "https://pve01.tailb64fb1.ts.net:8445/detached"
+  },
+  {
+   "name": "separate_window_loaded_the_document",
+   "ok": true,
+   "detail": "ready"
+  },
+  {
+   "name": "separate_window_clipboard_is_not_denied",
+   "ok": true,
+   "detail": "granted"
+  },
+  {
+   "name": "separate_window_editor_clipboard_is_not_denied",
+   "ok": true,
+   "detail": "granted"
+  },
+  {
+   "name": "editor_frame_can_write_the_clipboard",
+   "ok": true,
+   "detail": "ok"
+  },
+  {
+   "name": "clipboard_read_back_matches_the_marker",
+   "ok": true,
+   "detail": "'artcraftclipmarker71424' vs 'artcraftclipmarker71424'"
+  },
+  {
+   "name": "separate_window_typed_edit_is_unsaved",
+   "ok": true,
+   "detail": "unsaved changes"
+  },
+  {
+   "name": "separate_window_save_confirmed",
+   "ok": true,
+   "detail": "saved to Seafile"
+  },
+  {
+   "name": "separate_window_save_creates_a_version",
+   "ok": true,
+   "detail": "history 1->2 creator=<synthetic-account>"
+  },
+  {
+   "name": "separate_window_saved_bytes_contain_the_marker",
+   "ok": true,
+   "detail": "len=6595"
+  },
+  {
+   "name": "framed_page_reports_the_handoff",
+   "ok": true,
+   "detail": "editing in the separate window \u2014 copy to the system clipboard works there"
+  },
+  {
+   "name": "framed_page_stopped_editing",
+   "ok": true,
+   "detail": "iframe src removed"
+  }
+ ]
+}

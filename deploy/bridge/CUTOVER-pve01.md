@@ -259,9 +259,69 @@ returned `ok`, discovery returned 200 and the container stayed healthy. The old
 ARTCRAFT gateway and its allowlisted repo were **not** touched; for that repo
 ARTCRAFT still wins over WOPI, as expected.
 
+## Widening to DOCX and XLSX (2026-11-29, same day)
+
+Owner authorization: asked for during the same session. One settings edit, no
+bridge image change at that point:
+
+```python
+OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ("pptx", "docx", "xlsx")
+```
+
+Observed routing: DOCX → WordCraft v0.13.2, XLSX → GridCraft v0.14.2, PPTX →
+DeckCraft v0.16.0. View tokens stayed disabled (`OFFICE_WEB_APP_FILE_EXTENSION =
+()`), so read-only recipients still get no route and no token for any of the
+three formats.
+
+| Check | Result |
+| --- | --- |
+| Browser suite DOCX | **24/24** |
+| Browser suite XLSX | **27/27** |
+| Three-format routing probe (owner + read-only recipient) | **18/18** |
+
+Backup before the edit: `/opt/seafile/conf/seahub_settings.py.pre-docx-xlsx-20261129`
+(sha256 `6b080df1…`, the PPTX-only state). No new snapshot: the thin pool was at
+~75 % and the only change was this block plus its backup; the existing
+`pre-artcraft-wopi-20261129` snapshot remains as a deeper anchor. The restart
+was clean this time (ownership checked first — the 2026-11-29 incident lesson
+was applied).
+
+Evidence: `lab/real-seafile/results/2026-11-29-docx-xlsx-cutover/`.
+
+## Detached editing window for clipboard copy (2026-11-29)
+
+Copy from the editor to the OS clipboard had never worked under Seahub. Cause
+re-measured: Seahub's WOPI iframe has no `allow` attribute, so `clipboard-write`
+is `denied` in the bridge frame and everything under it, and a permission grant
+cannot lift an inherited denial.
+
+Fix shipped **without patching Seahub and without same-origin hosting**: a
+"separate window" button opens `/detached` on the bridge origin, top-level and
+`frame-ancestors 'none'`. The opener hands its config (including the token) over
+`postMessage` after checking `origin` and `source`; nothing is stored
+server-side, so the token never appears in a URL and the scheme is correct with
+two gunicorn workers. The framed page releases its lock, reports the hand-off
+and blanks its iframe.
+
+| Check | Result |
+| --- | --- |
+| Detached-window probe (denial, window permissions, clipboard round-trip, typed edit + save + version) | **17/17** |
+| Framed editing regression after the image change (PPTX) | **15/15** |
+| `tests/bridge/test_bridge.py` | 35/35 |
+
+Image: `craft-bridge:local` `sha256:51d5dcf1a3d4…`, previous image kept as
+`craft-bridge:2026-11-29-pptx` (`sha256:7e3e72d3bc6c…`). Rollback: re-tag the
+old image and `docker compose up -d`; `compose.yml` unchanged.
+
+**Not proven**: a human clicking Copy in a desktop browser (the automation
+grants the permission; on a real desktop the state is `prompt` and Chrome grants
+it on user activation). Copy inside the Seahub-framed editor remains impossible
+without a Seahub front-end patch. Evidence:
+`lab/real-seafile/results/2026-11-29-bridge-popout/`.
+
 ---
 
-**PRODUCTION_CUTOVER: EXECUTED 2026-11-29 (pptx edit only)**  
+**PRODUCTION_CUTOVER: EXECUTED 2026-11-29 (pptx, docx, xlsx edit)**  
 **PRODUCTION_APPROVAL: GIVEN (owner, 2026-11-29)**  
 **GPT_FINAL_GATE: PENDING**  
 **UPSTREAM_STATUS: LOCKED**

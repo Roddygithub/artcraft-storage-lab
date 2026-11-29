@@ -12,7 +12,8 @@ function host(replies) {
   const elements = {
     'bridge-config': { textContent: JSON.stringify({ app: 'wordcraft', name: 'test.docx',
       version: '1', tokenTtl: 0, userCanWrite: true, maxBytes: 100, lockRefreshSeconds: 60 }) },
-    frame: { contentWindow: child }, status: { textContent: '', dataset: {} }, name: {}, ro: {}
+    frame: { contentWindow: child, removeAttribute() {} }, status: { textContent: '', dataset: {} },
+    name: {}, ro: {}, popout: { hidden: true, addEventListener() {} }
   };
   vm.runInNewContext(source, {
     document: { getElementById: name => elements[name] },

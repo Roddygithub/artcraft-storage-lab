@@ -20,7 +20,8 @@ async function pair() {
   const elements = {
     'bridge-config': { textContent: JSON.stringify({ app: 'vectorcraft', name: 'test.svg',
       version: '1', tokenTtl: 0, userCanWrite: true, maxBytes: 100, lockRefreshSeconds: 60 }) },
-    frame: { contentWindow: child }, status: { textContent: '', dataset: {} }, name: {}, ro: {}
+    frame: { contentWindow: child, removeAttribute() {} }, status: { textContent: '', dataset: {} },
+    name: {}, ro: {}, popout: { hidden: true, addEventListener() {} }
   };
   const fetch = async (path, options) => {
     if (path === '/relay/file') return { ok: true, headers: { get: () => String(version) },

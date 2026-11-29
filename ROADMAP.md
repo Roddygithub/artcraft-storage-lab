@@ -23,19 +23,27 @@ Compact validation/continuation entry point: `docs/VALIDATION-STATE.md`.
 ONLYOFFICE is retired by owner instruction (`docs/ONLYOFFICE-RETIREMENT-20261108.md`).
 Do not run the historical ONLYOFFICE campaigns below.
 
-**Production cutover ran on 2026-11-29 with explicit owner authorization, for
-PPTX edit only.** The real pve01 homelab now serves PPTX editing through the
-bridge (LXC 116, the validated LXC 115 image) with
+**Production cutover ran on 2026-11-29 with explicit owner authorization, and
+was widened to all three office formats the same day.** The real pve01 homelab
+serves PPTX, DOCX and XLSX editing through the bridge (LXC 116) with
 `OFFICE_WEB_APP_FILE_EXTENSION = ()` and
-`OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ('pptx',)`. Production results:
-browser **15/15**, routing probe **10/10** (owner PPTX routed with a token;
-owner DOCX and read-only-recipient PPTX get no route and no token). Rollback
-anchor `pct snapshot 108 pre-artcraft-wopi-20261129`. Evidence:
-`lab/real-seafile/results/2026-11-29-production-cutover/`; runbook, deviations
-and the two fixed restart incidents: `deploy/bridge/CUTOVER-pve01.md`.
+`OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ('pptx', 'docx', 'xlsx')` — WordCraft for
+DOCX, GridCraft for XLSX, DeckCraft for PPTX. Production results: PPTX browser
+**15/15**, routing probe **10/10** then **18/18** after the widening (read-only
+recipients get no route and no token for any format), DOCX **24/24**, XLSX
+**27/27**. Rollback anchor `pct snapshot 108 pre-artcraft-wopi-20261129`, plus
+`seahub_settings.py.pre-docx-xlsx-20261129` before the widening. Evidence:
+`lab/real-seafile/results/2026-11-29-{production-cutover,docx-xlsx-cutover}/`;
+runbook, deviations and the two fixed restart incidents:
+`deploy/bridge/CUTOVER-pve01.md`.
+
+The same day, a **detached editing window** restored editor→OS clipboard copy
+without patching Seahub or sharing its origin (17/17 on production, framed
+regression 15/15). Copy inside the Seahub frame is still impossible; a human
+Copy click in a desktop browser is the remaining hardware step.
+
 `UPSTREAM_STATUS` stays LOCKED and the GPT gate is still open, so this is a
-scoped rollout, not a final green light. DOCX/XLSX widening is a separate
-authorized change.
+scoped rollout, not a final green light.
 
 The latest isolated rootless Seafile CE 12.0.14 replay passes the standard
 browser workflow **66/66** and the OCR-gated edit/save/new-version/fresh-reopen

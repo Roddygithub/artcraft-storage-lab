@@ -1,11 +1,13 @@
 # Validation checkpoint — candidate `123d2a0` (2026-11-17 remediated)
 
-## Production cutover — 2026-11-29 (EXECUTED, PPTX edit only)
+## Production cutover — 2026-11-29 (EXECUTED, PPTX then DOCX/XLSX)
 
 The bridge is now running against the real pve01 homelab with explicit owner
-authorization, as a single-format rollout: `OFFICE_WEB_APP_EDIT_FILE_EXTENSION
-= ('pptx',)` with `OFFICE_WEB_APP_FILE_EXTENSION = ()`. DOCX, XLSX and every
-other format keep their previous behaviour.
+authorization. It started as a single-format rollout and was widened the same
+day: `OFFICE_WEB_APP_EDIT_FILE_EXTENSION = ('pptx', 'docx', 'xlsx')` with
+`OFFICE_WEB_APP_FILE_EXTENSION = ()`, so DOCX opens in WordCraft, XLSX in
+GridCraft and PPTX in DeckCraft while no view token exists for anyone. Every
+other format keeps its previous behaviour.
 
 - Bridge: LXC 116 `craft-bridge`, image `craft-bridge:local`
   `sha256:7e3e72d3bc6c…` (the validated LXC 115 image, cloned rather than
@@ -16,17 +18,23 @@ other format keep their previous behaviour.
 - Browser suite on production: **15/15** (DeckCraft slice: open → edit → save →
   version attributed to the opener → byte-equal readback → fresh-context
   reopen, `downloads=0`).
-- Routing probe on production: **10/10** (owner PPTX routed with token; owner
-  DOCX and read-only-recipient PPTX get neither route nor token, plus the clean
-  fallback page).
+- Routing probe on production: **10/10** for PPTX alone, then **18/18** after the
+  widening (owner routed with token for all three formats; a read-only recipient
+  gets neither route nor token for any of them, plus the clean fallback page).
+- Widening campaign: DOCX browser suite **24/24**, XLSX **27/27**.
+- Detached editing window: **17/17** (clipboard copy works in a top-level bridge
+  window; framed clipboard stays denied by Seahub's iframe) with the framed
+  PPTX suite still **15/15** after the bridge image change.
 - Two restart incidents (settings file owned by `root`, `root`-owned
   `/tmp/seahub_cache`) were diagnosed and fixed; `seafile` stayed up, only
   Seahub was interrupted.
 
-Evidence: [`2026-11-29-production-cutover`](../lab/real-seafile/results/2026-11-29-production-cutover/)
-(`sha256sum -c SHA256SUMS` + `verify.py` pass). Runbook and deviations:
-`deploy/bridge/CUTOVER-pve01.md`. This does not close the GPT gate, the
-hardware acceptance or DOCX/XLSX enablement.
+Evidence: [`2026-11-29-production-cutover`](../lab/real-seafile/results/2026-11-29-production-cutover/),
+[`2026-11-29-docx-xlsx-cutover`](../lab/real-seafile/results/2026-11-29-docx-xlsx-cutover/)
+and [`2026-11-29-bridge-popout`](../lab/real-seafile/results/2026-11-29-bridge-popout/)
+(`sha256sum -c SHA256SUMS` + `verify.py` pass in each). Runbook and deviations:
+`deploy/bridge/CUTOVER-pve01.md`. This does not close the GPT gate or the
+hardware acceptance.
 
 ## Fresh CE12 runtime checkpoint — 2026-11-27
 
@@ -169,7 +177,7 @@ prove full pagination or font fidelity.
 
 1. **GPT_FINAL_GATE: PENDING** — No GPT-6 Sol review has run on candidate `123d2a0` (quota unavailable).
 2. **PRODUCTION_CUTOVER: EXECUTED 2026-11-29, PPTX edit only** — Bridge LXC 116 + Seahub WOPI block deployed with owner authorization; 15/15 browser and 10/10 routing assertions on production. Widening to DOCX/XLSX is a separate authorized change. See `deploy/bridge/CUTOVER-pve01.md`.
-3. **Clipboard copy editor→OS** — **FAIL, cause proven 2026-11-18**: WordCraft's copy path uses the async Clipboard API and the frame chain denies `clipboard-write` by Permissions Policy. The blocking delegation is **Seahub's own WOPI iframe** (`frontend/src/view-file-collabora-online.js`, no `allow` attribute); a plain `allow` is insufficient because that iframe is form-POST-targeted with no `src`, so the `'src'` allowlist resolves to the wrong origin. Paste is unaffected (it uses the synchronous `paste` event) and persists correctly. Fixing copy requires a Seahub front-end patch (forbidden by the project's no-patch rule) or same-origin bridge hosting (a security regression).
+3. **Clipboard copy editor→OS** — **WORKAROUND DEPLOYED 2026-11-29; framed copy still impossible.** The framed path fails because Seahub's WOPI iframe delegates nothing (`allowFullScreen` only), and re-measured on 2026-11-29 a permission grant cannot lift an inherited denial. A detached top-level window on the bridge origin now restores it: 17/17 on production, including save/version from that window. Copy *inside* the Seahub frame still requires a Seahub front-end patch or same-origin hosting, both refused. A human Copy click in a desktop browser remains the hardware-acceptance step (NOT PERFORMED). Evidence: `../lab/real-seafile/results/2026-11-29-bridge-popout/`.
 4. **Read-only share propagation** — Superseded by the 2026-11-18 routing probe: with `OFFICE_WEB_APP_FILE_EXTENSION = ()` a real read-only share recipient gets no WOPI route/token and a clean fallback page (8/8). The earlier "CE 12.0.14 limitation" attribution is withdrawn. Broad read-only *viewing* of every format is still NOT VERIFIED.
 5. **Read-only viewer routes** — Not enabled; WOPI `can_edit` host boundary means view routes unsafe for untrusted viewers without host patch. The edit-only configuration (`OFFICE_WEB_APP_FILE_EXTENSION = ()`) is the verified mitigation.
 6. **Document fidelity** — Bounded result only: the corrected comparison of the 2026-11-27 CE12 save preserves DOCX 18/18, XLSX 12/12 (charts `NOT_SUPPORTED`, never claimed) and PPTX 10/10 features on one representative fixture per format, with the typed edit present in every saved file. Broad arbitrary-document fidelity (tracked changes, comments, charts, animations, multi-sheet complexity) remains NOT VERIFIED. Evidence: `../lab/real-seafile/results/2026-11-29-fidelity-comparator-correction/`.

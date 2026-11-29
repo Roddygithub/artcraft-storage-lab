@@ -22,8 +22,11 @@
   var statusEl = document.getElementById('status');
   var nameEl = document.getElementById('name');
   var roEl = document.getElementById('ro');
+  var popoutEl = document.getElementById('popout');
 
   var state = {
+    detached: !!cfg.detached,
+    handedOff: false,
     version: cfg.version,
     dirty: false,
     dirtyRevision: 0,
@@ -38,6 +41,8 @@
   nameEl.textContent = cfg.name;
   document.title = cfg.name;
   if (!cfg.userCanWrite) roEl.hidden = false;
+  // Hidden in the window it opens: there is nowhere further to hand the file.
+  if (popoutEl && !state.detached) popoutEl.hidden = false;
 
   function status(text, kind) {
     statusEl.textContent = text;
@@ -86,6 +91,51 @@
     relay('lock', { 'X-WOPI-Override': 'UNLOCK', 'X-WOPI-Lock': state.lockId }).catch(function () {});
     state.lockId = null;
   }
+
+  // ---- separate window
+  // Inside Seahub the host page is framed by its WOPI iframe, which carries no
+  // `allow` attribute; Permissions Policy inheritance then denies
+  // `clipboard-write` to this document and to the editor frame under it, and a
+  // child cannot restore what an ancestor denied (measured 2026-11-29). A
+  // top-level window on this origin is not subject to that inheritance, so the
+  // button hands the session to one: the server mints a single-use id, the token
+  // is never in the URL.
+  function openDetachedWindow() {
+    if (state.handedOff || state.detached) return;
+    if (state.dirty || state.saving) { status('save before opening a separate window', 'warn'); return; }
+    // Opened synchronously in the click handler so the browser still sees the gesture.
+    var win = window.open('/detached', 'artcraft-editor-window');
+    if (!win) { status('the browser blocked the new window; allow pop-ups for this site', 'error'); return; }
+    var sent = false;
+    function onMessage(e) {
+      if (e.origin !== location.origin || e.source !== win) return;
+      var d = e.data;
+      if (!d || typeof d.type !== 'string') return;
+      if (d.type === 'bridge-ready' && !sent) {
+        sent = true;
+        // Drop this frame's lock first: the new window takes its own on load,
+        // and two holders would look like a concurrent editor.
+        releaseLock();
+        // Only this window receives the session; the token is never in a URL
+        // and never stored server-side.
+        win.postMessage({ type: 'bridge-config', config: JSON.stringify(cfg) }, location.origin);
+        return;
+      }
+      if (d.type === 'bridge-config-applied') {
+        window.removeEventListener('message', onMessage);
+        state.handedOff = true;
+        status('editing in the separate window — copy to the system clipboard works there', 'ok');
+        // This frame must not keep editing: the document lives in the other window now.
+        frame.removeAttribute('src');
+      }
+    }
+    window.addEventListener('message', onMessage);
+    // Do not leave a listener behind if the window never answers.
+    setTimeout(function () {
+      if (!state.handedOff) window.removeEventListener('message', onMessage);
+    }, 30000);
+  }
+  if (popoutEl) popoutEl.addEventListener('click', openDetachedWindow);
 
   // ---- open
   function openDocument() {
@@ -154,6 +204,7 @@
       return;
     }
     if (!cfg.userCanWrite) return reject('read-only: Seafile does not allow you to write this file');
+    if (state.handedOff) return reject('this window handed the file to the separate window; save there');
     if (state.saving) return reject('a save is already in progress');
     if (bytes.byteLength > cfg.maxBytes) return reject('document too large');
 
@@ -237,7 +288,7 @@
   });
 
   window.addEventListener('beforeunload', function (e) {
-    if (state.dirty || state.saving) { e.preventDefault(); e.returnValue = ''; }
+    if (!state.handedOff && (state.dirty || state.saving)) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('pagehide', releaseLock);
 

@@ -201,6 +201,7 @@ class BridgeTestCase(unittest.TestCase):
         nonce = csp.split("script-src 'nonce-")[1].split("'")[0]
         self.assertIn(f'nonce="{nonce}"', page)
         self.assertIn('src="/host.js"', page)
+        self.assertIn('id="popout"', page)   # the hand-off to a top-level window
         cfg = json.loads(page.split('id="bridge-config"')[1].split(">", 1)[1].split("</script>")[0])
         self.assertEqual(cfg["token"], token)
         self.assertEqual(cfg["name"], "report.docx")
@@ -235,6 +236,32 @@ class BridgeTestCase(unittest.TestCase):
     def test_open_requires_form_post(self):
         status, _, _ = _Http.call(f"{self.bridge_origin}/edit/wordcraft?WOPISrc=x")
         self.assertEqual(status, 405)
+
+    # -- detached window -----------------------------------------------------
+
+    def test_detached_shell_is_top_level_only_and_holds_no_session(self):
+        status, headers, body = _Http.call(f"{self.bridge_origin}/detached")
+        self.assertEqual(status, 200, body)
+        page = body.decode()
+        csp = headers["Content-Security-Policy"]
+        # Unlike the Seahub entry point, a detached window must never be framable.
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn("default-src 'none'", csp)
+        self.assertIn("clipboard-write=(self)", headers["Permissions-Policy"])
+        self.assertIn('allow="clipboard-read; clipboard-write; fullscreen"', page)
+        nonce = csp.split("script-src 'nonce-")[1].split("'")[0]
+        self.assertIn(f'nonce="{nonce}"', page)
+        # The token arrives over postMessage from the opener, never from the server.
+        self.assertIn("bridge-ready", page)
+        self.assertIn("bridge-config-applied", page)
+        self.assertNotIn("access_token", page)
+        self.assertNotIn('src="/host.js"', page)
+
+    def test_detached_window_is_not_a_session_entry_point(self):
+        status, _, _ = _Http.call(f"{self.bridge_origin}/detached", "POST", body=b"")
+        self.assertEqual(status, 404)
+        status, _, _ = _Http.call(f"{self.bridge_origin}/popout", "POST", body=b"{}")
+        self.assertEqual(status, 404)
 
     # -- relay: read ---------------------------------------------------------
 

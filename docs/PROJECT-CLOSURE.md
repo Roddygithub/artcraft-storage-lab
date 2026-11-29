@@ -6,10 +6,32 @@ and coexistence requirements below are historical and no longer block closure.
 The active lab now targets Craft only. Missing office-format coverage, HTTPS
 acceptance, exact-source evidence and independent final review remain open.
 
-## Production cutover — 2026-11-29 (PPTX edit only)
+## Detached window — clipboard copy restored — 2026-11-29
+
+Copy from the editor to the OS clipboard had been blocked since the first
+Seahub deployment. Re-measured on 2026-11-29: Seahub's WOPI iframe has no
+`allow` attribute, so `clipboard-write` is `denied` in the bridge frame and
+everything under it, and a programmatic grant cannot lift an inherited denial.
+
+A **separate window** on the bridge origin fixes it without patching Seahub and
+without sharing its origin: `/detached` is served top-level with
+`frame-ancestors 'none'`, the opener hands its config over `postMessage` (origin
+and source checked), nothing is stored server-side and the token never appears
+in a URL. The framed page releases its lock, reports the hand-off and stops
+editing. Production probe **17/17** (window permissions, clipboard round-trip,
+typed edit + save + new version from the window), framed PPTX regression
+**15/15** after the image change, bridge tests 35/35.
+
+Still open: a human clicking Copy in a desktop browser (the automation grants
+the permission; a desktop browser grants it on that click), and copy *inside*
+the Seahub frame, which needs a Seahub front-end patch or same-origin hosting —
+both refused. Evidence: `lab/real-seafile/results/2026-11-29-bridge-popout/`.
+
+## Production cutover — 2026-11-29 (PPTX, then DOCX/XLSX)
 
 With explicit owner authorization, the zero-patch WOPI bridge was deployed to
-the real pve01 homelab, for **PPTX edit only**. This is the first time a change
+the real pve01 homelab, for **PPTX edit only**, and widened to **DOCX and XLSX**
+the same day. This is the first time a change
 was made to the production Seafile (LXC 108, native 12.0.14): one appended WOPI
 block in `/opt/seafile/conf/seahub_settings.py`, backed up as
 `seahub_settings.py.pre-artcraft-wopi-20261129`, with rollback anchor
@@ -22,7 +44,8 @@ Production evidence, both campaigns from outside the homelab over the tailnet:
 | Campaign | Result |
 | --- | --- |
 | Browser suite (DeckCraft slice) | **15/15** — open → edit → save → new version attributed to the opener → byte-equal readback → fresh-context reopen, `downloads=0` |
-| Routing probe | **10/10** — owner PPTX gets the edit route and token; owner DOCX and read-only-recipient PPTX get neither, with the clean "Online view is not applicable to this file format" page |
+| Browser suite DOCX / XLSX after the widening | **24/24** / **27/27**, same chain per format |
+| Routing probe | **10/10** for PPTX, **18/18** for three formats — owner routed with token; read-only recipient gets neither route nor token, with the clean "Online view is not applicable to this file format" page |
 
 The read-only result is the security-relevant one: `OFFICE_WEB_APP_FILE_EXTENSION
 = ()` leaves no view-token path, which is what keeps the host's `can_edit`-blind
@@ -30,11 +53,12 @@ The read-only result is the security-relevant one: `OFFICE_WEB_APP_FILE_EXTENSIO
 only by `root`, `root`-owned `/tmp/seahub_cache`) were fixed during the change;
 the file service stayed up throughout.
 
-This does **not** close the ledger: DOCX/XLSX are still unrouted, broad document
-fidelity is still bounded, human HTTPS/hardware acceptance was not part of this
-run, copy editor→OS remains blocked by Seahub's own WOPI iframe policy, the
-independent review has not run and the project GPT gate is pending. Evidence:
-`lab/real-seafile/results/2026-11-29-production-cutover/`; runbook and deviations:
+This does **not** close the ledger: broad document fidelity is still bounded,
+human HTTPS/hardware acceptance was not part of this run, the independent review
+has not run and the project GPT gate is pending. Copy editor→OS now works in the
+detached window (previous section) but not inside the Seahub frame. Evidence:
+`lab/real-seafile/results/2026-11-29-production-cutover/` and
+`2026-11-29-docx-xlsx-cutover/`; runbook and deviations:
 `deploy/bridge/CUTOVER-pve01.md`.
 
 ## Fresh CE12 runtime evidence — 2026-11-27

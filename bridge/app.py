@@ -26,6 +26,7 @@ import json
 import os
 import re
 import secrets
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -358,6 +359,8 @@ class Bridge:
             self._host_js = fh.read().encode("utf-8")
         with open(os.path.join(here, "static", "host.html"), "r", encoding="utf-8") as fh:
             self._host_html = fh.read()
+        with open(os.path.join(here, "static", "detached.html"), "r", encoding="utf-8") as fh:
+            self._detached_html = fh.read()
         self._host_js_etag = '"' + hashlib.sha256(self._host_js).hexdigest()[:32] + '"'
 
     # -- WSGI entry ---------------------------------------------------------
@@ -417,6 +420,8 @@ class Bridge:
             if _etag_matches(environ, self._host_js_etag):
                 return 304, [("ETag", self._host_js_etag), ("Cache-Control", "no-cache")], b""
             return 200, [("Content-Type", "application/javascript; charset=utf-8"), ("ETag", self._host_js_etag), ("Cache-Control", "no-cache")], self._host_js
+        if path == "/detached" and method in ("GET", "HEAD"):
+            return self._render_detached_page()
         if path.startswith("/edit/"):
             if method != "POST":
                 raise _HTTPError(405, "the editor entry point expects Seahub's form POST")
@@ -491,7 +496,6 @@ class Bridge:
         if ext not in spec["extensions"]:
             raise _HTTPError(400, f"{editor_id} does not handle .{ext} files")
 
-        nonce = secrets.token_urlsafe(18)
         config = {
             "editorId": editor_id,
             "app": spec["app"],
@@ -508,6 +512,16 @@ class Bridge:
             "maxBytes": self.cfg.max_bytes,
             "closeUrl": self.cfg.seahub_origin,
         }
+        return self._render_host_page(config, self.cfg.seahub_origin)
+
+    def _render_host_page(self, config: Dict[str, object], frame_ancestors: str) -> Tuple[int, list, bytes]:
+        """Render the host page for one editing session.
+
+        ``frame_ancestors`` is the CSP allowlist: Seahub for the framed entry
+        point, ``'none'`` for the detached window, which must never be framed.
+        """
+        nonce = secrets.token_urlsafe(18)
+        name = str(config.get("name", ""))
         fills = {"{{NONCE}}": nonce, "{{TITLE}}": html.escape(name), "{{CONFIG_JSON}}": json.dumps(config).replace("<", "\\u003c")}
         page = re.sub(r"\{\{(NONCE|TITLE|CONFIG_JSON)\}\}", lambda m: fills[m.group(0)], self._host_html)
         csp = (
@@ -517,11 +531,54 @@ class Bridge:
             "img-src 'self' data:; "
             "connect-src 'self'; "
             "frame-src 'self'; "
-            f"frame-ancestors {self.cfg.seahub_origin}; "
+            f"frame-ancestors {frame_ancestors}; "
             "base-uri 'none'; form-action 'none'"
         )
-        headers = [("Content-Type", "text/html; charset=utf-8"), ("Content-Security-Policy", csp)]
+        headers = [
+            ("Content-Type", "text/html; charset=utf-8"),
+            ("Content-Security-Policy", csp),
+            # Declared here so the detached window and the editor frame under it
+            # can use the clipboard without depending on an ancestor's policy.
+            # Inside Seahub's WOPI iframe this header cannot widen anything: a
+            # document cannot re-enable a feature its ancestors denied.
+            ("Permissions-Policy", "clipboard-write=(self), clipboard-read=(self)"),
+        ]
         return 200, headers, page.encode("utf-8")
+
+    # -- detached window (copy / paste into the OS clipboard) -----------------
+
+    def _render_detached_page(self) -> Tuple[int, list, bytes]:
+        """Serve the shell for a top-level editing window.
+
+        The framed host page cannot copy to the system clipboard: Seahub's WOPI
+        iframe carries no ``allow`` attribute, so ``clipboard-write`` is denied
+        to every descendant and a child cannot restore what an ancestor denied
+        (measured 2026-11-29). A top-level window on this origin is not subject
+        to that inheritance, so the host page hands its session to one over
+        ``postMessage``. Nothing is stored server-side: the token stays in the
+        two same-origin documents and never appears in a URL, which also keeps
+        this safe with several gunicorn workers.
+        """
+        nonce = secrets.token_urlsafe(18)
+        csp = (
+            "default-src 'none'; "
+            f"script-src 'nonce-{nonce}' 'self'; "  # 'self' for the injected /host.js
+            f"style-src 'nonce-{nonce}'; "
+            "img-src 'self' data:; "
+            "connect-src 'self'; "
+            "frame-src 'self'; "
+            "frame-ancestors 'none'; "                 # never framable, unlike the Seahub entry point
+            "base-uri 'none'; form-action 'none'"
+        )
+        headers = [
+            ("Content-Type", "text/html; charset=utf-8"),
+            ("Content-Security-Policy", csp),
+            # Declared here so the window and the editor frame under it may use
+            # the clipboard; an ancestor cannot grant this, but a top-level
+            # document can.
+            ("Permissions-Policy", "clipboard-write=(self), clipboard-read=(self)"),
+        ]
+        return 200, headers, self._detached_html.replace("{{NONCE}}", nonce).encode("utf-8")
 
     # -- relay --------------------------------------------------------------
 

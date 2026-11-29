@@ -1,0 +1,97 @@
+{
+ "assertion_count": 18,
+ "passed": 18,
+ "failed": 0,
+ "checks": [
+  {
+   "name": "probe_files_uploaded",
+   "ok": true,
+   "detail": "['routing.docx', 'routing.pptx', 'routing.xlsx']"
+  },
+  {
+   "name": "share_readonly_accepted",
+   "ok": true,
+   "detail": "status=200 body=success"
+  },
+  {
+   "name": "reader_can_read_shared_repo",
+   "ok": true,
+   "detail": "status=200"
+  },
+  {
+   "name": "owner_pptx_gets_wopi_edit_route",
+   "ok": true,
+   "detail": "[\"https://pve01.tailb64fb1.ts.net:8445/edit/deckcraft?<query>\", \"https://pve01.tailb64fb1.ts.net:8445/editors/deckcraft/index.html?<query>\"]"
+  },
+  {
+   "name": "owner_pptx_page_carries_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "owner_docx_gets_wopi_edit_route",
+   "ok": true,
+   "detail": "[\"https://pve01.tailb64fb1.ts.net:8445/edit/wordcraft?<query>\", \"https://pve01.tailb64fb1.ts.net:8445/editors/wordcraft/index.html?<query>\"]"
+  },
+  {
+   "name": "owner_docx_page_carries_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "owner_xlsx_gets_wopi_edit_route",
+   "ok": true,
+   "detail": "[\"https://pve01.tailb64fb1.ts.net:8445/edit/gridcraft?<query>\", \"https://pve01.tailb64fb1.ts.net:8445/editors/gridcraft/index.html?<query>\"]"
+  },
+  {
+   "name": "owner_xlsx_page_carries_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_pptx_gets_no_wopi_route",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "reader_pptx_page_has_no_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_pptx_shows_fallback_page",
+   "ok": true,
+   "detail": "routing.pptx | synthetic-wopi-eba39db12026-11-29 17:43 |  | Online view is not applicable to this file format |  | Download"
+  },
+  {
+   "name": "reader_docx_gets_no_wopi_route",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "reader_docx_page_has_no_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_docx_shows_fallback_page",
+   "ok": true,
+   "detail": "routing.docx | synthetic-wopi-eba39db12026-11-29 17:43 |  | Online view is not applicable to this file format |  | Download"
+  },
+  {
+   "name": "reader_xlsx_gets_no_wopi_route",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "reader_xlsx_page_has_no_wopi_token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader_xlsx_shows_fallback_page",
+   "ok": true,
+   "detail": "routing.xlsx | synthetic-wopi-eba39db12026-11-29 17:43 |  | Online view is not applicable to this file format |  | Download"
+  }
+ ]
+}
