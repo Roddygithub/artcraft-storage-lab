@@ -50,6 +50,15 @@ bounded synthetic-fixture coverage, not broad arbitrary-document fidelity.
   colour change alongside an insertion (rejected), default-style rewrites
   (accepted) and real font/border changes (rejected).
 
+## CI at this change
+
+Commit `057d96c` (comparator, tests, evidence and documentation):
+
+| Workflow | Outcome | Run |
+| --- | --- | --- |
+| Offline validation | success | https://github.com/Roddygithub/artcraft-storage-lab/actions/runs/46212827418 |
+| Evidence Validation | success | https://github.com/Roddygithub/artcraft-storage-lab/actions/runs/46212827503 |
+
 ## Reproduce
 
 ```sh
